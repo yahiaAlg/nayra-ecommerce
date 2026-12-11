@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load core_extras %}
+{% block title %}Mes commandes — {{ site_name }}{% endblock %}
+{% block meta_description %}Retrouvez et suivez vos commandes.{% endblock %}
+{% block content %}
+{% include "_page_header.html" with title="Mes commandes" crumb="Mes commandes" crumb_parent="Mon compte" crumb_parent_url="/compte/" %}
+<section class="orders-page container-x">
+  <nav class="order-filters" aria-label="Filtrer par statut">
+    {% for value, label in status_filters %}<a href="{% url 'orders:order_list' %}{% if value != 'all' %}?status={{ value }}{% endif %}" class="order-filter{% if selected_status == value %} active{% endif %}"{% if selected_status == value %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
+  </nav>
+  {% if orders %}
+  <ul class="order-cards">
+    {% for order in orders %}
+    {% include "orders/_order_card.html" %}
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-arch"><i class='bx bx-package' aria-hidden="true"></i></div>
+    <h3>{% if orders_count %}Aucune commande dans cette catégorie{% else %}Vous n'avez pas encore commandé{% endif %}</h3>
+    <p>{% if orders_count %}Essayez un autre filtre.{% else %}Vos commandes apparaîtront ici dès qu'elles seront passées.{% endif %}</p>
+    <a href="{% if orders_count %}{% url 'orders:order_list' %}{% else %}{% url 'catalog:shop' %}{% endif %}" class="btn-primary-n">{% if orders_count %}Voir toutes les commandes{% else %}Découvrir la boutique{% endif %}</a>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

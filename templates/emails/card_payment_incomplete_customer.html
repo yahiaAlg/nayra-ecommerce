@@ -1,0 +1,24 @@
+{% extends "emails/base_email.html" %}
+{% load core_extras %}
+
+{% block eyebrow_text %}Paiement non abouti{% endblock %}
+
+{% block content %}
+{% include "emails/_title.html" with text="Bonjour "|add:order.contact_first_name|add:"," %}
+<p style="margin:0 0 20px;font-size:14px;line-height:1.7;color:#43343C;">
+  Le paiement par carte de la commande <strong>{{ order.reference }}</strong> n'a pas abouti
+  {% if order.payment_state == "expired" %}: la page de paiement a expiré avant la fin de l'opération.
+  {% elif order.payment_state == "canceled" %}: il semble avoir été interrompu en cours de route.
+  {% else %}: la banque n'a pas validé la transaction.{% endif %}
+  Votre commande est toujours conservée ; vous pouvez réessayer quand vous voulez.
+</p>
+
+{% include "emails/_info_row.html" with label="Commande" value=order.reference %}
+{% include "emails/_info_row.html" with label="Montant" value=order.total|money %}
+{% include "emails/_info_row.html" with label="Paiement" value=order.get_payment_state_display %}
+
+{% include "emails/_button.html" with url=payment_url label="Réessayer le paiement" %}
+<p style="margin:0;font-size:12px;line-height:1.7;color:#6F6168;">
+  Si vous préférez ne pas réessayer avec votre carte, répondez à cet e-mail ou contactez-nous : nous pouvons passer votre commande en virement BaridiMob ou autre mode de paiement.
+</p>
+{% endblock %}

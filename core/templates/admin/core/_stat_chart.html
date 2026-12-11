@@ -1,0 +1,10 @@
+{% load l10n %}
+{% if chart %}{% localize off %}
+<svg viewBox="0 0 {{ chart.width }} {{ chart.height }}" class="mx-svg" role="img" preserveAspectRatio="none">
+  <line x1="0" x2="{{ chart.width }}" y1="{{ chart.base_y }}" y2="{{ chart.base_y }}" class="mx-axis"/>
+  {% for b in chart.bars %}
+  <rect x="{{ b.x }}" y="{{ b.y }}" width="{{ b.w }}" height="{{ b.h }}" class="mx-rect"><title>{{ b.tip }}</title></rect>
+  {% if b.label %}<text x="{{ b.cx }}" y="{{ chart.label_y }}" text-anchor="middle" class="mx-tick">{{ b.label }}</text>{% endif %}
+  {% endfor %}
+</svg>
+{% endlocalize %}{% else %}<p class="mx-empty">Aucune donnée pour ces filtres.</p>{% endif %}

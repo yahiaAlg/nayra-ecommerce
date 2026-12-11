@@ -1,0 +1,8 @@
+{% comment %}Bloc de succès partagé (design system 5.23). Paramètres : `booking`, `heading`, `rows` fournies par le gabarit appelant via blocs.{% endcomment %}
+<div class="success-block">
+  <span class="success-icon"><i class='bx bx-check' aria-hidden="true"></i></span>
+  <p class="success-eyebrow">{{ eyebrow }}</p>
+  <h1 class="success-title">Merci, {% firstof booking.first_name booking.contact_first_name %}.</h1>
+  <p class="success-badges">{% include "accounts/_booking_badge.html" %}</p>
+  <p class="success-note">Le magasin vous confirmera le rendez-vous. Un récapitulatif a été envoyé à {% firstof booking.email booking.contact_email %}.</p>
+</div>

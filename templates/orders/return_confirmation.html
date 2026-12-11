@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load core_extras %}
+{% block title %}Demande {{ return_request.reference }} enregistrée — {{ site_name }}{% endblock %}
+{% block meta_description %}Votre demande de retour est enregistrée.{% endblock %}
+{% block content %}
+<section class="success-page container-x">
+  <div class="success-block">
+    <span class="success-icon"><i class='bx bx-check' aria-hidden="true"></i></span>
+    <p class="success-eyebrow">Demande enregistrée</p>
+    <h1 class="success-title">Merci, {{ return_request.contact_first_name }}.</h1>
+    <p class="success-ref">Référence <strong>{{ return_request.reference }}</strong></p>
+    <p class="success-badges"><span class="order-status-badge {{ return_request.badge_class }}">{{ return_request.get_status_display }}</span></p>
+    <p class="success-note">Nous examinons votre demande et vous écrivons à {{ return_request.contact_email }} dès qu'elle est traitée. N'expédiez rien avant notre accord : il contient les instructions de renvoi.</p>
+    <div class="success-actions">
+      <a href="{% url 'orders:return_detail' reference=return_request.reference %}" class="btn-outline">Suivre ma demande</a>
+      <a href="{% url 'orders:order_detail' reference=return_request.order.reference %}" class="btn-line">Voir la commande</a>
+    </div>
+  </div>
+  <div class="success-detail">
+    <div>
+      <h2 class="checkout-title">Articles à retourner</h2>
+      {% include "orders/_return_lines.html" %}
+    </div>
+    <div>
+      <section class="review-block"><header><h3>Motif</h3></header>
+        <p>{{ return_request.get_reason_display }}</p>
+        {% if return_request.comment %}<p class="form-help">{{ return_request.comment|linebreaksbr }}</p>{% endif %}
+      </section>
+    </div>
+  </div>
+</section>
+{% endblock %}

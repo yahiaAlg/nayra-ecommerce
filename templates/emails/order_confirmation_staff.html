@@ -1,0 +1,37 @@
+{% extends "emails/base_email.html" %}
+{% load core_extras %}
+
+{% block eyebrow_text %}Nouvelle commande{% endblock %}
+
+{% block content %}
+{% include "emails/_title.html" with text=order.reference %}
+<p style="margin:0 0 20px;font-size:13px;color:#6F6168;">{{ order.contact_first_name }} {{ order.contact_last_name }} vient de passer une commande.</p>
+
+{% include "emails/_info_row.html" with label="Cliente" value=order.contact_first_name|add:" "|add:order.contact_last_name %}
+{% include "emails/_info_row.html" with label="E-mail" value=order.contact_email %}
+{% include "emails/_info_row.html" with label="Téléphone" value=order.contact_phone %}
+{% include "emails/_info_row.html" with label="Mode de paiement" value=order.get_payment_method_display %}
+{% include "emails/_info_row.html" with label="Livraison" value=order.get_delivery_method_display %}
+{% include "emails/_info_row.html" with label="Wilaya" value=delivery_wilaya_name %}
+{% include "emails/_info_row.html" with label="Adresse" value=order.delivery_street|add:", "|add:order.delivery_city %}
+{% include "emails/_info_row.html" with label="Total" value=order.total|money %}
+
+{% include "emails/_section_label.html" with text="Articles" %}
+{% include "emails/_lines.html" with items=items %}
+
+{% include "emails/_button.html" with url=admin_order_url label="Ouvrir la commande" %}
+
+<p style="margin:0;font-size:13px;line-height:1.7;color:#43343C;">
+  Statut : <strong>{{ order.get_status_display }}</strong> &middot; Paiement : <strong>{{ order.get_payment_state_display }}</strong>.
+  Le statut se change depuis la fiche de la commande ; la cliente est prévenue automatiquement.
+</p>
+<p style="margin:16px 0 0;font-size:13px;line-height:1.7;color:#43343C;">
+  {% if order.payment_method == "cib" %}
+  Paiement par carte : il est confirmé par Chargily, rien à faire de votre côté.
+  {% elif order.payment_method == "baridimob" %}
+  Virement : la cliente va téléverser un justificatif, que l'administrateur vérifie avant que la commande ne parte.
+  {% else %}
+  Commande manuelle : contactez la cliente pour confirmer la livraison et le paiement.
+  {% endif %}
+</p>
+{% endblock %}

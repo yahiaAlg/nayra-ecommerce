@@ -1,0 +1,23 @@
+{% extends "emails/base_email.html" %}
+{% load core_extras %}
+
+{% block eyebrow_text %}{{ booking_label }} — demande reçue{% endblock %}
+
+{% block content %}
+{% include "emails/_title.html" with text="Merci, "|add:first_name|add:"." %}
+<p style="margin:0 0 24px;font-size:14px;line-height:1.7;color:#43343C;">
+  Nous avons bien reçu votre demande {% if booking_type == "fitting" %}d'essayage{% else %}de retouche{% endif %}. Notre équipe de
+  <strong>{{ booking.store.name }}</strong> vous confirmera le créneau très vite.
+</p>
+
+{% include "emails/_info_row.html" with label="Date" value=booking.date|date:"l j F Y" %}
+{% include "emails/_info_row.html" with label="Créneau" value=booking.get_time_slot_display %}
+{% include "emails/_info_row.html" with label="Magasin" value=booking.store.name %}
+{% include "emails/_info_row.html" with label="Pièce" value=booking.product.name %}
+{% if booking_type == "alteration" %}{% include "emails/_tier_row.html" with tier=booking.alteration_tier %}{% endif %}
+{% include "emails/_info_row.html" with label="Statut" value=booking.get_status_display %}
+
+<p style="margin:20px 0 0;font-size:13px;line-height:1.7;color:#43343C;">
+  {{ booking.store.address }}, {{ booking.store.city }}{% if booking.store.phone %} &middot; {{ booking.store.phone }}{% endif %}
+</p>
+{% endblock %}

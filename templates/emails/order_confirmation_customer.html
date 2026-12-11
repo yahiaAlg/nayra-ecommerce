@@ -1,0 +1,51 @@
+{% extends "emails/base_email.html" %}
+{% load core_extras %}
+
+{% block eyebrow_text %}Commande confirmée{% endblock %}
+
+{% block content %}
+{% include "emails/_title.html" with text="Merci, "|add:order.contact_first_name|add:"." %}
+<p style="margin:0 0 24px;font-size:14px;line-height:1.7;color:#43343C;">
+  Nous avons bien reçu votre commande <strong>{{ order.reference }}</strong>. Voici le récapitulatif.
+</p>
+
+{% include "emails/_lines.html" with items=items %}
+
+{% include "emails/_info_row.html" with label="Sous-total" value=order.subtotal|money %}
+{% if order.discount_amount %}{% include "emails/_info_row.html" with label="Remise" value=order.discount_amount|money %}{% endif %}
+{% include "emails/_info_row.html" with label="Livraison" value=order.shipping_cost|money %}
+{% include "emails/_info_row.html" with label="TVA" value=order.vat_amount|money %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:6px;">
+  <tr>
+    <td style="padding:10px 0;font-size:16px;font-weight:700;">Total</td>
+    <td style="padding:10px 0;font-size:16px;font-weight:700;text-align:right;">{{ order.total|money }}</td>
+  </tr>
+</table>
+
+{% if order.installment_plan %}<p style="margin:0 0 8px;font-size:13px;color:#43343C;">Paiement échelonné choisi : {{ order.installment_plan.term_months }} mois.</p>{% endif %}
+{% if order.protection_tier %}<p style="margin:0 0 8px;font-size:13px;color:#43343C;">Protection choisie : {{ order.protection_tier.get_name_display }}.</p>{% endif %}
+
+<div style="margin-top:24px;padding:18px 20px;background-color:#FAF6F3;">
+  {% if order.payment_method == "cib" %}
+  <p style="margin:0;font-size:13px;line-height:1.7;color:#22121B;">
+    <strong>Paiement par carte CIB / Edahabia :</strong> il se fait sur la page sécurisée de la banque. Rien n'est débité tant qu'il n'est pas terminé,
+    et vous pouvez le reprendre à tout moment depuis la page de paiement de votre commande : <a href="{{ payment_url }}" style="color:#A3164A;font-weight:700;word-break:break-all;">{{ payment_url }}</a>
+  </p>
+  {% elif order.payment_method == "baridimob" %}
+  <p style="margin:0;font-size:13px;line-height:1.7;color:#22121B;">
+    <strong>Paiement par virement (BaridiMob / CCP) :</strong> un second e-mail vous donne le compte à créditer. Votre commande est conservée pendant ce temps ;
+    elle partira dès que nous aurons confirmé votre virement.
+  </p>
+  {% else %}
+  <p style="margin:0;font-size:13px;line-height:1.7;color:#22121B;">
+    <strong>Commande manuelle :</strong> notre équipe vous contactera pour confirmer la livraison et le paiement.
+  </p>
+  {% endif %}
+</div>
+
+<p style="margin:20px 0 0;font-size:13px;line-height:1.7;color:#43343C;">
+  Livraison à {{ order.delivery_street }}, {{ order.delivery_city }} ({{ delivery_wilaya_name }}) — {{ order.get_delivery_method_display }}.
+</p>
+
+{% include "emails/_button.html" with url=track_url label="Suivre ma commande" %}
+{% endblock %}

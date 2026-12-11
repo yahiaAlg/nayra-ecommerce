@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% load core_extras %}
+{% block title %}Demander un retour — {{ order.reference }} — {{ site_name }}{% endblock %}
+{% block meta_description %}Demandez le retour d'articles de la commande {{ order.reference }}.{% endblock %}
+{% block content %}
+{% url 'orders:order_detail' reference=order.reference as detail_url %}
+{% include "_page_header.html" with title="Demander un retour" crumb="Retour" crumb_parent=order.reference crumb_parent_url=detail_url lead="Choisissez les articles et le motif, puis vérifiez le remboursement estimé." %}
+<section class="checkout-page container-x">
+  <div class="checkout-layout">
+    <div class="checkout-main">
+      <form method="post" action="{% url 'orders:return_request' reference=order.reference %}" enctype="multipart/form-data" class="checkout-form" id="returnForm" novalidate>
+        {% csrf_token %}
+        {% for error in form.non_field_errors %}<p class="form-error" role="alert">{{ error }}</p>{% endfor %}
+        <h2 class="checkout-title">Articles à retourner</h2>
+        <p class="form-help">Vous avez jusqu'au {{ order.return_deadline|date:"d/m/Y" }} pour demander ce retour. Les pièces sur mesure et les articles non retournables n'apparaissent pas ici.</p>
+        <p class="form-help">Frais de renvoi, remboursement et exclusions : voir l'<a href="{% url 'content:terms' %}">article 8 des conditions générales</a> et le <a href="{% url 'content:support' %}?q=retour">centre d'aide</a>.</p>
+        <ul class="review-items return-lines">
+          {% for item, available, field in form.quantity_fields %}
+          {% with image=item.product.images.all|first snap=item.selected_options_snapshot %}
+          <li class="review-item return-line{% if field.errors %} has-error{% endif %}">
+            <span class="summary-line-media">{% if image %}<img src="{{ image.image.url }}" alt="" width="56" height="75" loading="lazy" {% img_attrs image.image "56px" %}>{% endif %}</span>
+            <span class="review-item-body">
+              <span class="summary-line-name">{{ item.product_name_snapshot }}</span>
+              <span class="summary-line-meta">{% if snap.color %}{{ snap.color }}{% endif %}{% if snap.size %} · {{ snap.size }}{% endif %}{% for option in snap.options %} · {{ option.option_group }}&nbsp;: {{ option.option }}{% endfor %}</span>
+              <span class="summary-line-meta">{{ item.unit_price_snapshot|price }} · {{ available }} unité{{ available|pluralize }} retournable{{ available|pluralize }}</span>
+              {% for error in field.errors %}<span class="form-error" role="alert" data-error-for="{{ field.id_for_label }}">{{ error }}</span>{% endfor %}
+            </span>
+            <span class="return-qty"><label class="visually-hidden" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</span>
+          </li>
+          {% endwith %}
+          {% endfor %}
+        </ul>
+
+        <fieldset class="option-cards" aria-describedby="reasonHelp">
+          <legend class="checkout-title">Motif du retour</legend>
+          <p class="form-help" id="reasonHelp">Pour un article défectueux ou qui ne correspond pas à la description, la livraison d'origine vous est remboursée et le renvoi est à notre charge. Pour les autres motifs, le renvoi est à votre charge.</p>
+          {% for radio in form.reason %}
+          <label class="option-card" for="{{ radio.id_for_label }}">
+            {{ radio.tag }}
+            <span class="option-card-body"><span class="option-card-title">{{ radio.choice_label }}</span></span>
+          </label>
+          {% endfor %}
+          {% for error in form.reason.errors %}<p class="form-error" role="alert">{{ error }}</p>{% endfor %}
+        </fieldset>
+
+        {% include "_form_field.html" with field=form.comment %}
+        {% include "_form_field.html" with field=form.photo %}
+
+        <div class="checkout-actions return-actions">
+          <a href="{{ detail_url }}" class="btn-line">Retour à la commande</a>
+          <button type="submit" name="preview" value="1" class="btn-outline">Calculer le remboursement</button>
+          <button type="submit" class="btn-primary-n btn-lg" data-lock>Envoyer la demande</button>
+        </div>
+      </form>
+    </div>
+
+    <aside class="order-summary" aria-labelledby="returnEstimateTitle">
+      <h2 id="returnEstimateTitle" class="order-summary-title">Remboursement estimé</h2>
+      {% if pricing %}
+      <dl class="summary-rows">
+        {% for line in pricing.lines %}<div class="summary-row"><dt>{{ line.quantity }} × {{ line.order_item.product_name_snapshot }}</dt><dd>{{ line.refund_amount|price }}</dd></div>{% endfor %}
+        <div class="summary-row"><dt>Livraison d'origine</dt><dd>{% if pricing.shipping_amount %}{{ pricing.shipping_amount|price }}{% else %}Non remboursée{% endif %}</dd></div>
+        <div class="summary-row summary-total"><dt>Total</dt><dd>{{ pricing.total|price }}</dd></div>
+      </dl>
+      <p class="summary-note">Prix payé pour ces articles, part de remise et TVA comprises. Le remboursement est versé après réception et contrôle du colis, par virement, CCP ou en magasin.</p>
+      {% else %}
+      <p class="summary-note">Choisissez les quantités et un motif, puis « Calculer le remboursement » : le montant s'affiche ici avant l'envoi.</p>
+      {% endif %}
+      {% if photo_dropped %}<p class="pay-banner warn">Joignez de nouveau votre photo avant d'envoyer la demande : un fichier ne se conserve pas d'une page à l'autre.</p>{% endif %}
+    </aside>
+  </div>
+</section>
+{% endblock %}

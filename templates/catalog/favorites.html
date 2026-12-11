@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load core_extras %}
+{% block title %}Mes favoris — {{ site_name }}{% endblock %}
+{% block meta_description %}Les pièces que vous avez mises de côté, prêtes à rejoindre votre panier.{% endblock %}
+{% block content %}
+{% include "_page_header.html" with title="Mes favoris" crumb="Favoris" lead="Les pièces que vous avez mises de côté." %}
+
+<section class="fav-page container-x">
+  {% if products %}
+  <div class="fav-toolbar">
+    <p class="catalog-count" aria-live="polite"><strong>{{ products|length }}</strong>&nbsp;{% if products|length == 1 %}pièce{% else %}pièces{% endif %}</p>
+    <form method="post" action="{% url 'catalog:favorites_move_all_to_cart' %}">
+      {% csrf_token %}
+      <button type="submit" class="btn-primary-n btn-sm"><i class='bx bx-shopping-bag' aria-hidden="true"></i>Tout déplacer vers le panier</button>
+    </form>
+  </div>
+  <div class="product-grid">
+    {% for product in products %}
+    <div class="fav-item">
+      {% include "catalog/_product_card.html" with hide_cta=True %}
+      <div class="fav-actions">
+        {% if not product.is_sold_out %}
+        <form method="post" action="{% url 'catalog:favorites_move_to_cart' %}">
+          {% csrf_token %}
+          <input type="hidden" name="product_id" value="{{ product.id }}">
+          <button type="submit" class="btn-primary-n btn-sm">Déplacer vers le panier</button>
+        </form>
+        {% endif %}
+        <form method="post" action="{% url 'catalog:favorites_toggle' %}">
+          {% csrf_token %}
+          <input type="hidden" name="product_id" value="{{ product.id }}">
+          <input type="hidden" name="next" value="{% url 'catalog:favorites' %}">
+          <button type="submit" class="btn-line btn-sm"><i class='bx bx-trash' aria-hidden="true"></i>Retirer<span class="visually-hidden"> {{ product.name }} des favoris</span></button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% if not user.is_authenticated %}
+  <p class="fav-note"><i class='bx bx-info-circle' aria-hidden="true"></i><span>Vos favoris sont gardés sur cet appareil. <a href="{% url 'accounts:login' %}?next={% url 'catalog:favorites' %}">Connectez-vous</a> pour les retrouver partout.</span></p>
+  {% endif %}
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-arch"><i class='bx bx-heart' aria-hidden="true"></i></div>
+    <h3>Aucun favori pour le moment</h3>
+    <p>Touchez le cœur d'une pièce pour la retrouver ici.</p>
+    <a href="{% url 'catalog:shop' %}" class="btn-primary-n">Découvrir la boutique</a>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load core_extras %}
+{% block title %}{% if query %}Recherche « {{ query }} »{% else %}Recherche{% endif %} — {{ site_name }}{% endblock %}
+{% block meta_description %}Recherchez une robe, une abaya, un foulard : par nom, catégorie ou description.{% endblock %}
+{% block content %}
+{% include "_page_header.html" with title="Recherche" crumb="Recherche" %}
+
+<section class="search-page container-x">
+  <form method="get" action="{% url 'catalog:search' %}" class="search-form" role="search" id="searchForm" data-suggest-url="{% url 'catalog:search_suggest' %}">
+    <div class="search-field">
+      <label for="searchInput" class="visually-hidden">Rechercher</label>
+      <i class='bx bx-search' aria-hidden="true"></i>
+      <input type="search" id="searchInput" name="q" value="{{ query }}" class="form-input" placeholder="Une robe, une abaya, un foulard…" maxlength="200" autocomplete="off" autofocus
+             role="combobox" aria-expanded="false" aria-controls="suggestList" aria-autocomplete="list" data-suggest-input>
+      <button type="submit" class="btn-primary-n">Rechercher</button>
+      <ul class="suggest-list" id="suggestList" role="listbox" aria-label="Suggestions" hidden></ul>
+    </div>
+    <div class="search-pills" role="radiogroup" aria-label="Type d'article">
+      {% for value, label in form.fields.type.choices %}
+      <label class="pill"><input type="radio" name="type" value="{{ value }}"{% if product_type == value %} checked{% endif %}><span>{{ label }}</span></label>
+      {% endfor %}
+    </div>
+  </form>
+
+  {% if query %}
+    <p class="search-count" aria-live="polite"><strong>{{ result_count }}</strong>&nbsp;{% if result_count == 1 %}résultat{% else %}résultats{% endif %} pour «&nbsp;{{ query }}&nbsp;»</p>
+    {% if products %}
+    <div class="product-grid">{% for product in products %}{% include "catalog/_product_card.html" %}{% endfor %}</div>
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-arch"><i class='bx bx-search-alt' aria-hidden="true"></i></div>
+      <h3>Aucun résultat pour «&nbsp;{{ query }}&nbsp;»</h3>
+      <p>Vérifiez l'orthographe, essayez un mot plus court ou parcourez toute la collection.</p>
+      <a href="{% url 'catalog:shop' %}" class="btn-primary-n">Voir la boutique</a>
+    </div>
+    {% endif %}
+  {% else %}
+    <div class="empty-state">
+      <div class="empty-arch"><i class='bx bx-search' aria-hidden="true"></i></div>
+      <h3>Que cherchez-vous&nbsp;?</h3>
+      <p>Saisissez un nom, une catégorie ou un mot de la description.</p>
+      <a href="{% url 'catalog:shop' %}" class="btn-outline">Parcourir la boutique</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

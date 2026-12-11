@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Accès refusé — {{ site_name }}{% endblock %}
+{% block content %}
+<section class="container-x nf-wrap">
+  <div class="nf-arch" aria-hidden="true">403</div>
+  <h1>Cette page ne vous est pas accessible</h1>
+  <p>Une commande ou un retour n'est visible que par la personne qui l'a passé. Vous avez commandé sans compte, ou depuis un autre appareil ? Retrouvez votre commande avec sa référence et l'e-mail utilisé pour la passer.</p>
+  <a href="{% url 'orders:guest_order_lookup' %}" class="btn-primary-n btn-lg"><i class='bx bx-search' aria-hidden="true"></i>Retrouver ma commande</a>
+  <div class="nf-links">
+    {% if user.is_authenticated %}
+    <a href="{% url 'accounts:account' %}"><i class='bx bx-user' aria-hidden="true"></i>Mon compte</a>
+    {% else %}
+    <a href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}"><i class='bx bx-log-in' aria-hidden="true"></i>Me connecter</a>
+    {% endif %}
+    <a href="{% url 'content:home' %}"><i class='bx bx-home' aria-hidden="true"></i>Accueil</a>
+    <a href="{% url 'content:support' %}?q=retour"><i class='bx bx-help-circle' aria-hidden="true"></i>Aide sur les retours</a>
+    <a href="{% url 'support:contact' %}"><i class='bx bx-envelope' aria-hidden="true"></i>Nous écrire</a>
+  </div>
+</section>
+{% endblock %}

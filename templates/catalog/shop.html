@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}La boutique — {{ site_name }}{% endblock %}
+{% block meta_description %}Robes, ensembles, abayas et tenues de fête : filtrez par catégorie, longueur, couleur et disponibilité.{% endblock %}
+{% block content %}
+{% include "_page_header.html" with title="La boutique" crumb="Boutique" lead="Toutes nos pièces, à filtrer selon votre envie." %}
+{% include "catalog/_listing.html" with kind="clothing" noun="pièce" noun_plural="pièces" %}
+{% endblock %}

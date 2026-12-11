@@ -1,0 +1,31 @@
+{% extends "emails/base_email.html" %}
+{% load core_extras %}
+
+{% block eyebrow_text %}Instructions de paiement{% endblock %}
+
+{% block content %}
+{% include "emails/_title.html" with text="Bonjour "|add:order.contact_first_name|add:"," %}
+<p style="margin:0 0 20px;font-size:14px;line-height:1.7;color:#43343C;">
+  Votre commande <strong>{{ order.reference }}</strong> est réservée. Pour la valider, virez <strong>{{ order.total|money }}</strong> depuis BaridiMob,
+  votre compte CCP ou votre banque, puis téléversez le reçu pour que nous puissions le confirmer.
+</p>
+
+{% include "emails/_transfer_details.html" %}
+
+<p style="margin:0 0 4px;font-size:13px;line-height:1.7;color:#43343C;">
+  Indiquez <strong>{{ order.reference }}</strong> comme référence du virement si votre application le permet : c'est elle qui nous permet de le rapprocher aussitôt.
+</p>
+
+{% include "emails/_button.html" with url=payment_url label="Téléverser mon justificatif" %}
+
+<p style="margin:0 0 20px;font-size:12px;line-height:1.7;color:#6F6168;">
+  Nous vérifions chaque virement à la main sur notre compte, généralement sous un jour ouvré. Vous recevrez un e-mail dès qu'il est confirmé.
+  Rien ne part avant cela : votre commande est conservée en attendant.
+</p>
+{% if company.sales_payment_email %}
+<p style="margin:0;font-size:12px;line-height:1.7;color:#6F6168;">
+  Si le téléversement ne fonctionne pas, envoyez le reçu à <strong>{{ company.sales_payment_email }}</strong> avec pour objet
+  <strong>Paiement commande {{ order.reference }}</strong>.
+</p>
+{% endif %}
+{% endblock %}

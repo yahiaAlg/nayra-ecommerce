@@ -1,0 +1,24 @@
+{% extends "emails/base_email.html" %}
+{% load core_extras %}
+
+{% block eyebrow_text %}Retour refusé{% endblock %}
+
+{% block content %}
+{% include "emails/_title.html" with text="Bonjour "|add:return_request.contact_first_name|add:"," %}
+<p style="margin:0 0 20px;font-size:14px;line-height:1.7;color:#43343C;">
+  Nous ne pouvons pas donner suite à votre demande de retour <strong>{{ return_request.reference }}</strong> (commande <strong>{{ order.reference }}</strong>).
+</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;background-color:#FBEDE7;border-left:4px solid #B83A0E;">
+  <tr>
+    <td style="padding:18px 22px;">
+      <div style="font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#B83A0E;margin-bottom:8px;">Notre réponse</div>
+      <p style="margin:0;font-size:13px;line-height:1.7;color:#43343C;white-space:pre-line;">{{ return_request.decision_note }}</p>
+    </td>
+  </tr>
+</table>
+{% include "emails/_return_lines.html" with items=items %}
+<p style="margin:0;font-size:12px;line-height:1.7;color:#6F6168;">
+  Si vous pensez qu'il s'agit d'une erreur, répondez simplement à cet e-mail : nous regardons cela avec vous.
+</p>
+{% include "emails/_button.html" with url=return_url label="Voir mon retour" %}
+{% endblock %}

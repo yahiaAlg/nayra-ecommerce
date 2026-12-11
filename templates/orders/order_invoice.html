@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load core_extras %}
+{% block title %}Facture {{ order.reference }} — {{ site_name }}{% endblock %}
+{% block meta_description %}Facture de la commande {{ order.reference }}.{% endblock %}
+{% block extra_head %}
+<meta name="robots" content="noindex" />
+<style>
+  .invoice { max-width: 794px; margin: 32px auto 96px; padding: 40px; background: var(--white); border: 1px solid var(--line-light); color: var(--prune); }
+  .invoice-top { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; margin-bottom: 32px; }
+  .invoice h1 { font-size: 1.6rem; } .invoice h2 { font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 6px; }
+  .invoice table { width: 100%; border-collapse: collapse; margin: 24px 0; font-size: .92rem; }
+  .invoice th, .invoice td { padding: 10px 8px; border-bottom: 1px solid var(--line-light); text-align: left; }
+  .invoice th:last-child, .invoice td:last-child, .invoice th.num, .invoice td.num { text-align: right; }
+  .invoice-totals { margin-left: auto; width: min(320px, 100%); }
+  .invoice-totals div { display: flex; justify-content: space-between; padding: 6px 0; }
+  .invoice-totals .grand { border-top: 2px solid var(--prune); font-weight: 700; font-size: 1.1rem; margin-top: 6px; padding-top: 10px; }
+  .invoice-note { margin-top: 32px; font-size: .8rem; color: var(--text-muted); white-space: pre-line; }
+  .invoice-actions { max-width: 794px; margin: 24px auto 0; display: flex; gap: 16px; }
+  @page { size: A4; margin: 16mm; }
+  @media print {
+    .announcement, .nav, .mobile-menu, .toast-container, .footer, .bottom-bar, .invoice-actions, .skip-link, .page-header { display: none !important; }
+    body { background: #fff; color: #000; } .invoice { border: 0; margin: 0; padding: 0; max-width: none; color: #000; }
+    .invoice-note { color: #000; }
+  }
+</style>
+{% endblock %}
+{% block content %}
+<div class="invoice-actions container-x"><button type="button" class="btn-primary-n" data-print hidden><i class='bx bx-printer' aria-hidden="true"></i>Imprimer</button><a href="{% url 'orders:order_detail' reference=order.reference %}" class="btn-line">Retour à la commande</a></div>
+<article class="invoice">
+  <div class="invoice-top">
+    <div><h1>Facture</h1><p>{{ order.reference }}<br>Date : {{ order.placed_at|date:"d/m/Y" }}</p></div>
+    <div><h2>{{ company.legal_name }}</h2><p>{{ company.street }}<br>{{ company.postal_code }} {{ company.city }}<br>{{ company.get_wilaya_display }}<br>RC : {{ company.registration_number }}<br>NIF / TVA : {{ company.vat_number }}<br>{{ company.email }} · {{ company.phone }}</p></div>
+  </div>
+  <div><h2>Facturé à</h2><p>{{ order.contact_first_name }} {{ order.contact_last_name }}<br>{{ order.delivery_street }}<br>{{ order.delivery_postal_code }} {{ order.delivery_city }}, {{ order.get_delivery_wilaya_display }}</p></div>
+  <table>
+    <thead><tr><th>Désignation</th><th class="num">Prix unitaire</th><th class="num">Qté</th><th>Total</th></tr></thead>
+    <tbody>
+      {% for item in order.items.all %}{% with snap=item.selected_options_snapshot %}
+      <tr><td>{{ item.product_name_snapshot }}<br><small>{% if snap.color %}{{ snap.color }}{% endif %}{% if snap.size %} · {{ snap.size }}{% endif %}{% for option in snap.options %} · {{ option.option_group }} : {{ option.option }}{% endfor %}</small></td><td class="num">{{ item.unit_price_snapshot|price }}</td><td class="num">{{ item.quantity }}</td><td>{{ item.line_total|price }}</td></tr>
+      {% endwith %}{% endfor %}
+    </tbody>
+  </table>
+  <div class="invoice-totals">
+    <div><span>Sous-total</span><span>{{ order.subtotal|price }}</span></div>
+    {% if order.discount_amount %}<div><span>Remise</span><span>&minus;{{ order.discount_amount|price }}</span></div>{% endif %}
+    <div><span>Livraison</span><span>{% if order.shipping_cost == 0 %}Offerte{% else %}{{ order.shipping_cost|price }}{% endif %}</span></div>
+    <div><span>TVA</span><span>{{ order.vat_amount|price }}</span></div>
+    <div class="grand"><span>Total</span><span>{{ order.total|price }}</span></div>
+  </div>
+  <p class="invoice-note">Paiement : {{ order.get_payment_method_display }} — {{ order.get_payment_state_display }}.{% if company.invoice_footer_note %}
+{{ company.invoice_footer_note }}{% endif %}</p>
+</article>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% comment %}Lignes figées de la commande + ventilation. Paramètre : `order` (items préchargés). Instantanés : jamais recalculés depuis le catalogue.{% endcomment %}
+{% load core_extras %}
+<ul class="review-items order-lines">
+  {% for item in order.items.all %}
+  {% with image=item.product.images.all|first snap=item.selected_options_snapshot %}
+  <li class="review-item">
+    <span class="summary-line-media">{% if image %}<img src="{{ image.image.url }}" alt="" width="56" height="75" loading="lazy" {% img_attrs image.image "56px" %}>{% endif %}</span>
+    <span class="review-item-body">
+      <span class="summary-line-name">{% if item.product %}<a href="{% url 'catalog:product_detail' slug=item.product.slug %}">{{ item.product_name_snapshot }}</a>{% else %}{{ item.product_name_snapshot }}{% endif %}</span>
+      <span class="summary-line-meta">{% if snap.color %}{{ snap.color }}{% endif %}{% if snap.size %} · {{ snap.size }}{% endif %}{% for option in snap.options %} · {{ option.option_group }}&nbsp;: {{ option.option }}{% endfor %}</span>
+      <span class="summary-line-meta">{{ item.unit_price_snapshot|price }} × {{ item.quantity }}</span>
+    </span>
+    <span class="summary-line-total">{{ item.line_total|price }}</span>
+  </li>
+  {% endwith %}
+  {% endfor %}
+</ul>
+<dl class="summary-rows order-breakdown">
+  <div class="summary-row"><dt>Sous-total</dt><dd>{{ order.subtotal|price }}</dd></div>
+  {% if order.discount_amount %}<div class="summary-row summary-discount"><dt>Remise{% if order.promo_code %} ({{ order.promo_code.code }}){% endif %}</dt><dd>&minus;{{ order.discount_amount|price }}</dd></div>{% endif %}
+  <div class="summary-row"><dt>Livraison</dt><dd>{% if order.shipping_cost == 0 %}Offerte{% else %}{{ order.shipping_cost|price }}{% endif %}</dd></div>
+  <div class="summary-row"><dt>TVA</dt><dd>{{ order.vat_amount|price }}</dd></div>
+  <div class="summary-row summary-total"><dt>Total</dt><dd>{{ order.total|price }}</dd></div>
+</dl>

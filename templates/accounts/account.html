@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% load core_extras %}
+{% block title %}Mon compte — {{ site_name }}{% endblock %}
+{% block meta_description %}Votre espace : commandes, garde-robe, favoris, adresses et préférences.{% endblock %}
+{% block content %}
+{% include "_page_header.html" with title="Mon compte" crumb="Mon compte" lead="Bonjour "|add:user.first_name|add:"." %}
+<section class="account-page container-x">
+  <div class="product-tabs" role="tablist" aria-label="Mon compte">
+    {% for key, label in tabs %}<a href="?onglet={{ key }}" class="product-tab{% if active_tab == key %} active{% endif %}" role="tab" data-tab="{{ key }}" aria-selected="{% if active_tab == key %}true{% else %}false{% endif %}">{{ label }}</a>{% endfor %}
+  </div>
+  <div class="product-tab-panels">
+
+    <div class="product-tab-content{% if active_tab == 'overview' %} active{% endif %}" id="tab-overview" role="tabpanel">
+      <ul class="account-tiles">
+        <li><strong>{{ order_count }}</strong><span>commande{{ order_count|pluralize }}</span></li>
+        <li><strong>{{ wardrobe_entries|length }}</strong><span>pièce{{ wardrobe_entries|length|pluralize }} en garde-robe</span></li>
+        <li><strong>{{ favorite_products|length }}</strong><span>favori{{ favorite_products|length|pluralize }}</span></li>
+        <li><strong>{{ addresses|length }}</strong><span>adresse{{ addresses|length|pluralize }}</span></li>
+      </ul>
+      <div class="account-cols">
+        <div>
+          <h2 class="checkout-title">Dernières commandes</h2>
+          {% if recent_orders %}<ul class="order-cards">{% for order in recent_orders %}{% include "orders/_order_card.html" %}{% endfor %}</ul>
+          {% else %}<p class="form-help">Aucune commande pour le moment. <a href="{% url 'catalog:shop' %}">Découvrir la boutique</a>.</p>{% endif %}
+          {% if fitting_bookings or alteration_bookings %}
+          <h2 class="checkout-title account-sub">Mes réservations</h2>
+          <ul class="booking-list">
+            {% for booking in fitting_bookings %}<li><span>Essayage · {{ booking.product.name }} · {{ booking.store.name }} · {{ booking.date|date:"d/m/Y" }}</span>{% include "accounts/_booking_badge.html" %}</li>{% endfor %}
+            {% for booking in alteration_bookings %}<li><span>Retouche · {{ booking.alteration_tier.get_name_display }} · {{ booking.store.name }} · {{ booking.date|date:"d/m/Y" }}</span>{% include "accounts/_booking_badge.html" %}</li>{% endfor %}
+          </ul>
+          {% endif %}
+        </div>
+        <form method="post" action="{% url 'accounts:profile_update' %}" class="checkout-form" novalidate>
+          {% csrf_token %}
+          <h2 class="checkout-title">Mes informations</h2>
+          <div class="form-row">{% include "_form_field.html" with field=profile_form.first_name %}{% include "_form_field.html" with field=profile_form.last_name %}</div>
+          {% include "_form_field.html" with field=profile_form.email %}
+          <div class="form-row">{% include "_form_field.html" with field=profile_form.phone %}{% include "_form_field.html" with field=profile_form.date_of_birth %}</div>
+          <button type="submit" class="btn-primary-n">Enregistrer</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="product-tab-content{% if active_tab == 'wardrobe' %} active{% endif %}" id="tab-wardrobe" role="tabpanel">
+      {% if wardrobe_entries %}
+      <ul class="wardrobe-grid">
+        {% for entry in wardrobe_entries %}
+        {% with image=entry.product.images.all|first %}
+        <li class="wardrobe-card">
+          <span class="wardrobe-media">{% if image %}<img src="{{ image.image.url }}" alt="" width="240" height="320" loading="lazy" {% img_attrs image.image "(max-width: 560px) 88px, 120px" %}>{% endif %}</span>
+          <div class="wardrobe-body">
+            <a href="{% url 'catalog:product_detail' slug=entry.product.slug %}" class="wardrobe-name">{{ entry.product.name }}</a>
+            <p class="wardrobe-code">Code pièce <strong>{{ entry.piece_code }}</strong></p>
+            <p><span class="chip {% if entry.guarantee_active %}success{% else %}error{% endif %}">{% if entry.guarantee_active %}Garantie active{% else %}Garantie expirée{% endif %}</span></p>
+            <p class="wardrobe-care">{% if entry.care_due_at %}Entretien conseillé : {{ entry.care_due_at|date:"d/m/Y" }}{% else %}Aucun entretien prévu{% endif %}</p>
+            <a href="{% url 'bookings:alteration' %}?garde-robe={{ entry.pk }}" class="btn-line">Réserver une retouche</a>
+          </div>
+        </li>
+        {% endwith %}
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="empty-state"><div class="empty-arch"><i class='bx bx-closet' aria-hidden="true"></i></div><h3>Votre garde-robe est vide</h3><p>Les pièces que vous commandez s'y ajoutent, avec leur code, leur garantie et leur entretien.</p><a href="{% url 'catalog:shop' %}" class="btn-primary-n">Découvrir la boutique</a></div>
+      {% endif %}
+    </div>
+
+    <div class="product-tab-content{% if active_tab == 'orders' %} active{% endif %}" id="tab-orders" role="tabpanel">
+      {% if orders %}<ul class="order-cards">{% for order in orders %}{% include "orders/_order_card.html" %}{% endfor %}</ul>
+      {% else %}<div class="empty-state"><div class="empty-arch"><i class='bx bx-package' aria-hidden="true"></i></div><h3>Vous n'avez pas encore commandé</h3><p>Vos commandes apparaîtront ici dès qu'elles seront passées.</p><a href="{% url 'catalog:shop' %}" class="btn-primary-n">Découvrir la boutique</a></div>{% endif %}
+    </div>
+
+    <div class="product-tab-content{% if active_tab == 'returns' %} active{% endif %}" id="tab-returns" role="tabpanel">
+      {% if return_requests %}<ul class="order-cards">{% for return_request in return_requests %}{% include "orders/_return_card.html" %}{% endfor %}</ul>
+      <p><a href="{% url 'orders:return_list' %}" class="btn-line">Filtrer mes retours</a></p>
+      {% else %}<div class="empty-state"><div class="empty-arch"><i class='bx bx-revision' aria-hidden="true"></i></div><h3>Aucune demande de retour</h3><p>Un retour se demande depuis une commande livrée, dans le délai prévu.</p><a href="{% url 'orders:order_list' %}" class="btn-primary-n">Voir mes commandes</a></div>{% endif %}
+    </div>
+
+    <div class="product-tab-content{% if active_tab == 'favorites' %} active{% endif %}" id="tab-favorites" role="tabpanel">
+      {% if favorite_products %}<div class="product-grid">{% for product in favorite_products %}{% include "catalog/_product_card.html" with hide_cta=True %}{% endfor %}</div>
+      <p><a href="{% url 'catalog:favorites' %}" class="btn-line">Gérer mes favoris</a></p>
+      {% else %}<div class="empty-state"><div class="empty-arch"><i class='bx bx-heart' aria-hidden="true"></i></div><h3>Aucun favori</h3><p>Touchez le cœur d'une pièce pour la retrouver ici.</p><a href="{% url 'catalog:shop' %}" class="btn-primary-n">Découvrir la boutique</a></div>{% endif %}
+    </div>
+
+    <div class="product-tab-content{% if active_tab == 'addresses' %} active{% endif %}" id="tab-addresses" role="tabpanel">
+      <div class="account-cols">
+        <div>
+          {% for address in addresses %}
+          <article class="address-card">
+            <header><strong>{{ address.label|default:"Adresse" }}</strong>{% if address.is_default %}<span class="chip">Par défaut</span>{% endif %}</header>
+            <p>{{ address.street }}<br>{{ address.postal_code }} {{ address.city }}<br>{{ address.get_wilaya_display }}</p>
+            <details><summary class="btn-line">Modifier</summary>
+              <form method="post" action="{% url 'accounts:address_update' pk=address.pk %}" class="checkout-form" novalidate>{% csrf_token %}
+                {% include "_form_field.html" with field=address.edit_form.label %}{% include "_form_field.html" with field=address.edit_form.street %}
+                <div class="form-row">{% include "_form_field.html" with field=address.edit_form.city %}{% include "_form_field.html" with field=address.edit_form.postal_code %}</div>
+                {% include "_form_field.html" with field=address.edit_form.wilaya %}
+                <label class="check-field"><input type="checkbox" name="is_default" value="on"{% if address.is_default %} checked{% endif %}><span>{{ address.edit_form.is_default.label }}</span></label>
+                <button type="submit" class="btn-primary-n">Enregistrer</button>
+              </form>
+            </details>
+            <form method="post" action="{% url 'accounts:address_delete' pk=address.pk %}" data-confirm="Supprimer cette adresse ?">{% csrf_token %}<button type="submit" class="btn-line">Supprimer</button></form>
+          </article>
+          {% empty %}<p class="form-help">Aucune adresse enregistrée.</p>{% endfor %}
+        </div>
+        <form method="post" action="{% url 'accounts:address_create' %}" class="checkout-form" novalidate>{% csrf_token %}
+          <h2 class="checkout-title">Ajouter une adresse</h2>
+          {% include "_form_field.html" with field=address_form.label %}{% include "_form_field.html" with field=address_form.street %}
+          <div class="form-row">{% include "_form_field.html" with field=address_form.city %}{% include "_form_field.html" with field=address_form.postal_code %}</div>
+          {% include "_form_field.html" with field=address_form.wilaya %}
+          <label class="check-field"><input type="checkbox" name="is_default" value="on"><span>{{ address_form.is_default.label }}</span></label>
+          <button type="submit" class="btn-primary-n">Ajouter l'adresse</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="product-tab-content{% if active_tab == 'preferences' %} active{% endif %}" id="tab-preferences" role="tabpanel">
+      <form method="post" action="{% url 'accounts:preferences_update' %}" class="checkout-form account-prefs" novalidate>{% csrf_token %}
+        <h2 class="checkout-title">Préférences</h2>
+        <label class="check-field"><input type="checkbox" name="order_notifications_opt_in" value="on"{% if preferences_form.order_notifications_opt_in.value %} checked{% endif %}><span>{{ preferences_form.order_notifications_opt_in.label }}</span></label>
+        <label class="check-field"><input type="checkbox" name="marketing_opt_in" value="on"{% if preferences_form.marketing_opt_in.value %} checked{% endif %}><span>{{ preferences_form.marketing_opt_in.label }}</span></label>
+        <label class="check-field"><input type="checkbox" name="promo_opt_in" value="on"{% if preferences_form.promo_opt_in.value %} checked{% endif %}><span>{{ preferences_form.promo_opt_in.label }}</span></label>
+        {% include "_form_field.html" with field=preferences_form.preferred_language %}
+        <button type="submit" class="btn-primary-n">Enregistrer</button>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

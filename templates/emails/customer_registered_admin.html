@@ -1,0 +1,12 @@
+{% extends "emails/base_email.html" %}
+
+{% block eyebrow_text %}Nouvelle cliente{% endblock %}
+
+{% block content %}
+{% include "emails/_title.html" with text=customer_name %}
+<p style="margin:0 0 20px;font-size:13px;color:#6F6168;">Un nouveau compte vient d'être créé.</p>
+{% include "emails/_info_row.html" with label="E-mail" value=customer_email %}
+{% include "emails/_info_row.html" with label="Identifiant" value=user.username %}
+{% include "emails/_info_row.html" with label="Inscription" value=user.date_joined|date:"d/m/Y à H:i" %}
+{% include "emails/_button.html" with url=customer_url label="Voir la cliente dans l'administration" %}
+{% endblock %}

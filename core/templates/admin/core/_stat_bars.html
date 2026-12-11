@@ -1,0 +1,14 @@
+{% load core_extras l10n %}
+{# Barres horizontales en CSS. À inclure avec rows=… et money=True|False ; unit = « commandes » par défaut #}
+{% if rows %}
+<ul class="mx-bars">
+  {% for r in rows %}
+  <li>
+    <div class="mx-bar-head"><span>{{ r.label }}</span>
+      <b>{% if money %}{{ r.value|money }}{% else %}{{ r.count }}{% endif %}</b></div>
+    <svg class="mx-track" viewBox="0 0 100 7" preserveAspectRatio="none" aria-hidden="true"><rect class="mx-fill" width="{{ r.pct|unlocalize }}" height="7"/></svg>
+    <div class="mx-sub">{{ r.count }} {{ unit|default:"commandes" }}{% if not money %} &middot; {{ r.value|money }}{% endif %}</div>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}<p class="mx-empty">Aucune donnée pour ces filtres.</p>{% endif %}

@@ -1,0 +1,17 @@
+{% load core_extras %}
+{# Le compte de vente où virer. Partagé par payment_instructions_customer et payment_rejected_customer : les coordonnées dont la cliente a besoin ne sont jamais à un e-mail de celui qui lui demande d'agir. #}
+{# Valeurs lues dans core.CompanyInfo, jamais écrites ici : un RIP faux enverrait de l'argent réel sur le mauvais compte. #}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px;background-color:#FAF6F3;border-left:4px solid #A3164A;">
+  <tr>
+    <td style="padding:20px 22px;">
+      <div style="font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#6F6168;margin-bottom:14px;">Virement à effectuer</div>
+      {% if company.sales_account_holder %}{% include "emails/_info_row.html" with label="Titulaire du compte" value=company.sales_account_holder %}{% endif %}
+      {% if company.sales_bank_name %}{% include "emails/_info_row.html" with label="Banque" value=company.sales_bank_name %}{% endif %}
+      {% if company.sales_rip %}{% include "emails/_info_row.html" with label="RIP (BaridiMob)" value=company.sales_rip %}{% endif %}
+      {% if company.sales_ccp_number %}{% include "emails/_info_row.html" with label="Compte CCP" value=company.sales_ccp_number %}{% endif %}
+      {% include "emails/_info_row.html" with label="Montant" value=order.total|money %}
+      {% include "emails/_info_row.html" with label="Référence à indiquer" value=order.reference %}
+      {% if company.sales_payment_note %}<p style="margin:14px 0 0;font-size:12px;line-height:1.6;color:#43343C;">{{ company.sales_payment_note }}</p>{% endif %}
+    </td>
+  </tr>
+</table>

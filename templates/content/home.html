@@ -1,0 +1,345 @@
+{% extends "base.html" %}
+{% load static core_extras catalog_extras %}
+
+{% block gsap_scripts %}
+  {# GSAP seulement sur les gabarits éditoriaux (design system, section 7) #}
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<!-- HÉROS -->
+<section class="hero">
+  <div class="container-x hero-inner">
+    <div class="hero-copy">
+      <div class="eyebrow">{{ home.hero_eyebrow }}</div>
+      <h1 class="display-title">
+        <span class="split-line"><span>{{ home.hero_title_line1 }}</span></span>
+        <span class="split-line"><span class="line-italic">{{ home.hero_title_line2 }}</span></span>
+      </h1>
+      <p class="body-l hero-sub" data-reveal>{{ home.hero_subtitle }}</p>
+      <div class="hero-cta" data-reveal>
+        <a href="{% url 'catalog:shop' %}" class="btn-primary-n btn-lg"><i class='bx bx-store' aria-hidden="true"></i>Découvrir la boutique</a>
+        <a href="{% url 'catalog:look_builder' %}" class="btn-outline btn-lg"><i class='bx bx-customize' aria-hidden="true"></i>Composer ma tenue</a>
+      </div>
+      {% if home.hero_stats.all %}
+      <div class="hero-stats" data-reveal>
+        {% for stat in home.hero_stats.all %}<div><strong>{{ stat.value }}</strong><span>{{ stat.label }}</span></div>{% endfor %}
+      </div>
+      {% endif %}
+    </div>
+    <div class="hero-portrait" data-reveal-arch>
+      {% include "content/_home_image.html" with image=home.hero_image fallback=flagship_image alt=flagship.name|default:"" eager=True sizes="(max-width: 860px) 420px, 560px" %}
+      {% if flagship %}<div class="hero-portrait-tag">{{ flagship.name }}</div>{% endif %}
+    </div>
+  </div>
+</section>
+
+<!-- BANDEAU DÉFILANT -->
+<div class="marquee" aria-label="Nos engagements">
+  <div class="marquee-track">
+    {% for item in home.marquee_items.all %}<span>{{ item.text }}</span><i class='bx bxs-circle' aria-hidden="true"></i>{% endfor %}
+    <span>{{ store_count }}&nbsp;magasin{{ store_count|pluralize }} en Algérie</span><i class='bx bxs-circle' aria-hidden="true"></i>
+    {% for item in home.marquee_items.all %}<span aria-hidden="true">{{ item.text }}</span><i class='bx bxs-circle' aria-hidden="true"></i>{% endfor %}
+    <span aria-hidden="true">{{ store_count }}&nbsp;magasin{{ store_count|pluralize }} en Algérie</span><i class='bx bxs-circle' aria-hidden="true"></i>
+  </div>
+</div>
+
+<!-- PIÈCES MISES EN AVANT -->
+<section class="section">
+  <div class="container-x">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow" data-reveal>La sélection</div>
+        <h2 class="section-title" data-reveal>Les pièces du moment</h2>
+      </div>
+      <a href="{% url 'catalog:shop' %}" class="btn-line" data-reveal>Voir tout <i class='bx bx-right-arrow-alt' aria-hidden="true"></i></a>
+    </div>
+    {% if featured_pieces %}
+    <div class="product-grid">
+      {% for product in featured_pieces %}{% include "catalog/_product_card.html" %}{% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-arch"><i class='bx bx-closet' aria-hidden="true"></i></div>
+      <h3>La collection arrive bientôt</h3>
+      <p>Aucune pièce n'est encore en ligne. Retrouvez-nous dans l'un de nos magasins en attendant.</p>
+      <a href="{% url 'stores:store_list' %}" class="btn-outline">Voir les magasins</a>
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- CATÉGORIES (tuiles en arche) -->
+{% if category_tiles %}
+<section class="section tight surface-poudre">
+  <div class="container-x">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow" data-reveal>Par envie</div>
+        <h2 class="section-title" data-reveal>Trouvez votre style</h2>
+      </div>
+    </div>
+    <div class="category-grid">
+      {% for tile in category_tiles %}
+      <a href="{% url 'catalog:shop' %}?category={{ tile.category.slug }}" class="category-card" data-reveal>
+        {% if tile.image %}<img src="{{ tile.image.image.url }}" alt="" loading="lazy" {% img_attrs tile.image.image "(max-width: 560px) 80vw, 20vw" %} />{% endif %}
+        <div class="category-overlay">
+          <div class="eyebrow">Explorer</div>
+          <h3>{{ tile.category.name }}</h3>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- VÊTEMENT VEDETTE -->
+{% if flagship %}
+<section class="section">
+  <div class="container-x">
+    <div class="split-layout">
+      <div class="split-text" data-reveal>
+        <div class="eyebrow">La pièce signature</div>
+        <h2 class="section-title">{{ flagship.name }}</h2>
+        <p class="body-l mb-28">{{ flagship.description|truncatewords:40 }}</p>
+        {% if flagship_specs %}
+        <dl class="highlight-specs m-0">
+          {% for spec in flagship_specs|slice:":4" %}<div><strong>{{ spec.value }}</strong><span>{{ spec.key }}</span></div>{% endfor %}
+        </dl>
+        {% endif %}
+        <div class="split-actions">
+          <a href="{% url 'catalog:product_detail' slug=flagship.slug %}" class="btn-primary-n">Découvrir la pièce <i class='bx bx-right-arrow-alt' aria-hidden="true"></i></a>
+          <a href="{% url 'catalog:look_builder_piece' slug=flagship.slug %}" class="btn-outline">Composer ma tenue</a>
+        </div>
+      </div>
+      <div class="split-visual" data-reveal-img>
+        {% include "content/_home_image.html" with image=None fallback=flagship_image alt=flagship.name %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- COMPARATEUR -->
+<section class="section surface-poudre">
+  <div class="container-x">
+    <div class="split-layout reverse">
+      <div class="split-text" data-reveal>
+        <div class="eyebrow">{{ home.compare_eyebrow }}</div>
+        <h2 class="section-title">{{ home.compare_title }}</h2>
+        <p class="body-l mb-28">{{ home.compare_body }}</p>
+        <a href="{% url 'catalog:compare' %}" class="btn-dark"><i class='bx bx-git-compare' aria-hidden="true"></i>Comparer des pièces</a>
+      </div>
+      <div class="split-visual" data-reveal-img>
+        {% include "content/_home_image.html" with image=None fallback=flagship_image alt="" %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ESSAYAGE EN MAGASIN -->
+<section class="section surface-prune">
+  <div class="container-x">
+    <div class="cta-block" data-reveal>
+      <div class="eyebrow">{{ home.fitting_eyebrow }}</div>
+      <h2 class="section-title">{{ home.fitting_title }}</h2>
+      <p class="body-l on-dark">{{ fitting_body }}</p>
+      <div class="cta-actions">
+        <a href="{% url 'bookings:fitting' %}" class="btn-primary-n btn-lg"><i class='bx bx-user-check' aria-hidden="true"></i>Réserver un essayage</a>
+        <a href="{% url 'stores:store_list' %}" class="btn-ghost btn-lg"><i class='bx bx-store' aria-hidden="true"></i>Trouver un magasin</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PANNEAUX DE PRÉSENTATION -->
+{% if showcase_panels %}
+<section class="showcase-section" aria-label="Notre univers">
+  <div class="showcase-scroll" id="showcaseScroll" tabindex="0">
+    {% for panel in showcase_panels %}
+    <div class="showcase-panel">
+      <div class="showcase-panel-media"><img src="{{ panel.image.url }}" alt="" loading="lazy" {% img_attrs panel.image "(max-width: 860px) 80vw, 40vw" %} /></div>
+      <div data-reveal>
+        <p class="showcase-panel-index">{{ forloop.counter|stringformat:"02d" }}&nbsp;/&nbsp;{{ showcase_panels|length|stringformat:"02d" }}</p>
+        <h3 class="showcase-panel-title">{{ panel.title }}</h3>
+        <p class="showcase-panel-desc">{{ panel.body }}</p>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% if showcase_panels|length > 1 %}
+  <div class="showcase-nav">
+    <button type="button" class="showcase-arrow" id="showcasePrev" aria-label="Panneau précédent"><i class='bx bx-left-arrow-alt' aria-hidden="true"></i></button>
+    <button type="button" class="showcase-arrow" id="showcaseNext" aria-label="Panneau suivant"><i class='bx bx-right-arrow-alt' aria-hidden="true"></i></button>
+  </div>
+  {% endif %}
+</section>
+{% endif %}
+
+<!-- SAVOIR-FAIRE -->
+<section class="section craft-section surface-prune">
+  <div class="container-x">
+    <div class="split-layout">
+      <div class="split-text" data-reveal>
+        <div class="eyebrow">{{ home.craft_eyebrow }}</div>
+        <h2 class="display-title title-craft">{{ home.craft_title_line1 }}<br><span class="line-italic">{{ home.craft_title_line2 }}</span></h2>
+        <p class="body-l on-dark">{{ home.craft_body }}</p>
+        <div class="split-actions"><a href="{% url 'content:about' %}" class="btn-line on-dark">En savoir plus <i class='bx bx-right-arrow-alt' aria-hidden="true"></i></a></div>
+      </div>
+      <div class="split-visual" data-reveal-img>
+        {% include "content/_home_image.html" with image=home.craft_image fallback=flagship_image alt="" %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- BANDEAU CINÉMATIQUE -->
+<section class="cine-section" aria-label="{{ home.cine_title_line1 }} {{ home.cine_title_line2 }}">
+  <div class="cine-media" data-reveal-img>
+    {% if home.cine_video %}
+    <video id="cineVideo" autoplay muted loop playsinline preload="metadata"{% if home.cine_image %} poster="{{ home.cine_image.url }}"{% endif %}>
+      <source src="{{ home.cine_video.url }}" type="video/mp4" />
+    </video>
+    {% else %}
+    {% include "content/_home_image.html" with image=home.cine_image fallback=flagship_image alt="" %}
+    {% endif %}
+  </div>
+  <div class="cine-content">
+    <h2 class="display-title" data-reveal>{{ home.cine_title_line1 }}<br><span class="line-italic">{{ home.cine_title_line2 }}</span></h2>
+    {% if home.cine_video %}
+    <div class="cine-controls">
+      <button type="button" class="cine-btn" id="cinePlay" aria-label="Mettre la vidéo en pause"><i class='bx bx-pause' aria-hidden="true"></i></button>
+      <button type="button" class="cine-btn" id="cineSound" aria-label="Activer le son"><i class='bx bx-volume-mute' aria-hidden="true"></i></button>
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- CARROUSEL -->
+{% if carousel_slides %}
+<section class="section">
+  <div class="container-x">
+    <div class="carousel-head">
+      <div data-reveal>
+        <div class="eyebrow">Dans le détail</div>
+        <h2 class="section-title">{% if flagship %}{{ flagship.name }}, de près{% else %}De près{% endif %}</h2>
+      </div>
+      {% if carousel_slides|length > 1 %}
+      <div class="carousel-nav">
+        <p class="carousel-count" aria-live="polite"><span class="cur" id="cCur">01</span>&nbsp;/&nbsp;{{ carousel_slides|length|stringformat:"02d" }}</p>
+        <div class="carousel-arrows">
+          <button type="button" class="c-arrow" id="cPrev" aria-label="Image précédente"><i class='bx bx-left-arrow-alt' aria-hidden="true"></i></button>
+          <button type="button" class="c-arrow" id="cNext" aria-label="Image suivante"><i class='bx bx-right-arrow-alt' aria-hidden="true"></i></button>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+    <div class="carousel-stage" id="carouselStage">
+      {% for slide in carousel_slides %}
+      <figure class="c-slide{% if forloop.first %} is-active{% endif %} m-0">
+        <img src="{{ slide.image.url }}" alt="{{ slide.caption }}" loading="lazy" {% img_attrs slide.image "(max-width: 860px) 100vw, 800px" %} />
+        {% if slide.caption %}<figcaption class="c-slide-caption">{{ slide.caption }}</figcaption>{% endif %}
+      </figure>
+      {% endfor %}
+    </div>
+    {% if carousel_slides|length > 1 %}
+    <div class="carousel-dots" id="carouselDots">
+      {% for slide in carousel_slides %}<button type="button" class="c-dot{% if forloop.first %} is-active{% endif %}" aria-label="Image {{ forloop.counter }}"></button>{% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+
+<!-- TÉMOIGNAGES : avis approuvés à cinq étoiles, jamais un texte figé -->
+{% if testimonials %}
+<section class="section tight surface-poudre">
+  <div class="container-x">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow" data-reveal>Elles en parlent</div>
+        <h2 class="section-title" data-reveal>Vos avis</h2>
+      </div>
+    </div>
+    <div class="testimonial-grid">
+      {% for review in testimonials %}
+      <figure class="testimonial-card m-0" data-reveal>
+        {% star_rating review.rating "1.1rem" %}
+        {% if review.body %}<blockquote>« {{ review.body }} »</blockquote>{% endif %}
+        <figcaption class="testimonial-author"><strong>{{ review.author_name }}</strong><span>{{ review.product.name }}</span></figcaption>
+      </figure>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- APPEL FINAL -->
+<section class="final-cta">
+  <div class="container-x final-inner">
+    <div class="final-content">
+      <h2 class="display-title" data-reveal>{{ home.final_cta_title_line1 }}<br><span class="line-italic">{{ home.final_cta_title_line2 }}</span></h2>
+      <p class="body-l" data-reveal>{{ home.final_cta_body }}</p>
+      <div class="final-actions" data-reveal>
+        <a href="{% url 'catalog:shop' %}" class="btn-primary-n btn-lg"><i class='bx bx-store' aria-hidden="true"></i>Découvrir la boutique</a>
+        <a href="{% url 'bookings:fitting' %}" class="btn-ghost btn-lg"><i class='bx bx-user-check' aria-hidden="true"></i>Réserver un essayage</a>
+      </div>
+    </div>
+    <div class="final-media" data-reveal-img>
+      {% include "content/_home_image.html" with image=home.final_cta_image fallback=flagship_image alt="" %}
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  /* Carrousel : précédent / suivant / points (le nombre de diapositives est lu dans le DOM) */
+  (function () {
+    var stage = document.getElementById('carouselStage');
+    if (!stage) return;
+    var slides = stage.querySelectorAll('.c-slide');
+    var dots = document.querySelectorAll('#carouselDots .c-dot');
+    var cur = document.getElementById('cCur');
+    var idx = 0;
+    function show(i) {
+      idx = (i + slides.length) % slides.length;
+      slides.forEach(function (s, n) { s.classList.toggle('is-active', n === idx); });
+      dots.forEach(function (d, n) { d.classList.toggle('is-active', n === idx); });
+      if (cur) cur.textContent = String(idx + 1).padStart(2, '0');
+    }
+    var prev = document.getElementById('cPrev'), next = document.getElementById('cNext');
+    if (prev) prev.addEventListener('click', function () { show(idx - 1); });
+    if (next) next.addEventListener('click', function () { show(idx + 1); });
+    dots.forEach(function (d, n) { d.addEventListener('click', function () { show(n); }); });
+  })();
+
+  /* Panneaux : défilement natif avec aimantation, les flèches avancent d'un panneau */
+  (function () {
+    var scroller = document.getElementById('showcaseScroll');
+    if (!scroller) return;
+    function step(dir) { scroller.scrollBy({ left: dir * scroller.clientWidth, behavior: 'smooth' }); }
+    var prev = document.getElementById('showcasePrev'), next = document.getElementById('showcaseNext');
+    if (prev) prev.addEventListener('click', function () { step(-1); });
+    if (next) next.addEventListener('click', function () { step(1); });
+  })();
+
+  /* Bandeau : pause / son du film facultatif */
+  (function () {
+    var video = document.getElementById('cineVideo');
+    if (!video) return;
+    var play = document.getElementById('cinePlay'), sound = document.getElementById('cineSound');
+    if (play) play.addEventListener('click', function () {
+      if (video.paused) { video.play(); play.innerHTML = "<i class='bx bx-pause' aria-hidden='true'></i>"; play.setAttribute('aria-label', 'Mettre la vidéo en pause'); }
+      else { video.pause(); play.innerHTML = "<i class='bx bx-play' aria-hidden='true'></i>"; play.setAttribute('aria-label', 'Lire la vidéo'); }
+    });
+    if (sound) sound.addEventListener('click', function () {
+      video.muted = !video.muted;
+      sound.innerHTML = video.muted ? "<i class='bx bx-volume-mute' aria-hidden='true'></i>" : "<i class='bx bx-volume-full' aria-hidden='true'></i>";
+      sound.setAttribute('aria-label', video.muted ? 'Activer le son' : 'Couper le son');
+    });
+  })();
+</script>
+{% endblock %}

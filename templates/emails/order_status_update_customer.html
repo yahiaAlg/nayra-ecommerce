@@ -1,0 +1,35 @@
+{% extends "emails/base_email.html" %}
+{% load core_extras %}
+
+{% block eyebrow_text %}Mise à jour de votre commande{% endblock %}
+
+{% block content %}
+{% include "emails/_title.html" with text="Bonjour "|add:order.contact_first_name|add:"," %}
+<p style="margin:0 0 24px;font-size:14px;line-height:1.7;color:#43343C;">
+  Votre commande <strong>{{ order.reference }}</strong> est maintenant <strong>{{ order.get_status_display }}</strong>.
+</p>
+
+{% if order.status == "shipped" %}
+<p style="margin:0 0 20px;font-size:13px;line-height:1.7;color:#43343C;">Votre commande est en route. Suivez son avancement ci-dessous.</p>
+{% elif order.status == "delivered" %}
+<p style="margin:0 0 20px;font-size:13px;line-height:1.7;color:#43343C;">Votre commande a été livrée. Nous espérons que vos pièces vous plairont ; une note sur la fiche de chaque pièce nous aide beaucoup.</p>
+{% elif order.status == "cancelled" %}
+<p style="margin:0 0 20px;font-size:13px;line-height:1.7;color:#43343C;">Votre commande a été annulée. Si ce n'est pas ce que vous attendiez, écrivez-nous : nous regarderons cela avec vous.</p>
+{% endif %}
+
+{% if changes %}
+<p style="margin:0 0 6px;font-size:13px;font-weight:700;">Modifications du suivi</p>
+<ul style="margin:0 0 20px;padding-left:18px;font-size:13px;line-height:1.8;color:#22121B;">
+  {% for line in changes %}<li>{{ line }}</li>{% endfor %}
+</ul>
+{% endif %}
+
+{% include "emails/_info_row.html" with label="Commande" value=order.reference %}
+{% include "emails/_info_row.html" with label="Statut" value=order.get_status_display %}
+{% include "emails/_info_row.html" with label="Total" value=order.total|money %}
+{% if current_stage %}{% include "emails/_info_row.html" with label="Étape en cours" value=current_stage %}{% endif %}
+{% if carrier %}{% include "emails/_info_row.html" with label="Transporteur" value=carrier %}{% endif %}
+{% if tracking_number %}{% include "emails/_info_row.html" with label="Numéro de suivi" value=tracking_number %}{% endif %}
+
+{% include "emails/_button.html" with url=track_url label="Suivre ma commande" %}
+{% endblock %}

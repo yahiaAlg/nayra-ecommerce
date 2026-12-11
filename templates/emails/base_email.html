@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>{{ site_name }}</title>
+</head>
+{# Habillage commun à tous les e-mails (core.emails.send_branded_email). Styles en ligne : les clients de messagerie ignorent <style>. #}
+{# Couleurs = design system (prune, porcelaine, grenade, rose). Aucune police web : Georgia et Arial servent de repli à Bodoni Moda et Manrope. #}
+<body style="margin:0;padding:0;background-color:#FAF6F3;font-family:'Manrope',Arial,Helvetica,sans-serif;color:#22121B;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#FAF6F3;">
+    <tr>
+      <td align="center" style="padding:32px 16px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background-color:#FFFFFF;">
+
+          <tr>
+            <td style="background-color:#22121B;padding:26px 32px;">
+              <span style="font-family:'Bodoni Moda',Georgia,'Times New Roman',serif;font-size:24px;font-weight:600;letter-spacing:.14em;color:#FFFFFF;text-transform:uppercase;">{{ site_name }}</span>
+            </td>
+          </tr>
+
+          {% block eyebrow %}
+          <tr>
+            <td style="background-color:#321C28;padding:10px 32px;">
+              <span style="font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#F2A7BF;">{% block eyebrow_text %}Notification{% endblock %}</span>
+            </td>
+          </tr>
+          {% endblock %}
+
+          <tr>
+            <td style="padding:36px 32px;">
+              {% block content %}{% endblock %}
+            </td>
+          </tr>
+
+          <tr>
+            <td style="background-color:#22121B;padding:22px 32px;">
+              <p style="margin:0 0 6px;font-size:12px;line-height:1.6;color:#B7A7AF;">
+                {{ company.legal_name }}{% if company.street %} &middot; {{ company.street }}, {{ company.city }} {{ company.postal_code }}{% endif %}
+              </p>
+              <p style="margin:0;font-size:12px;line-height:1.6;color:#B7A7AF;">
+                Une question ? Écrivez-nous à <a href="mailto:{{ company.email }}" style="color:#FFFFFF;font-weight:700;text-decoration:none;">{{ company.email }}</a>{% if company.phone %} ou appelez le {{ company.phone }}{% endif %}.
+              </p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

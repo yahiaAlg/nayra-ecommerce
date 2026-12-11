@@ -1,0 +1,21 @@
+{% comment %}Articles d'un retour + ventilation du remboursement estimé (instantanés, jamais recalculés). Paramètre : `return_request` (articles préchargés).{% endcomment %}
+{% load core_extras %}
+<ul class="review-items order-lines">
+  {% for item in return_request.items.all %}
+  {% with snap=item.selected_options_snapshot %}
+  <li class="review-item return-item">
+    <span class="review-item-body">
+      <span class="summary-line-name">{{ item.product_name_snapshot }}</span>
+      <span class="summary-line-meta">{% if snap.color %}{{ snap.color }}{% endif %}{% if snap.size %} · {{ snap.size }}{% endif %}{% for option in snap.options %} · {{ option.option_group }}&nbsp;: {{ option.option }}{% endfor %}</span>
+      <span class="summary-line-meta">{{ item.unit_price_snapshot|price }} × {{ item.quantity }}{% if item.condition %} · {{ item.get_condition_display }}{% endif %}</span>
+    </span>
+    <span class="summary-line-total">{{ item.refund_amount|price }}</span>
+  </li>
+  {% endwith %}
+  {% endfor %}
+</ul>
+<dl class="summary-rows order-breakdown">
+  <div class="summary-row"><dt>Articles</dt><dd>{{ return_request.items_amount|price }}</dd></div>
+  <div class="summary-row"><dt>Livraison d'origine</dt><dd>{% if return_request.shipping_amount %}{{ return_request.shipping_amount|price }}{% else %}Non remboursée{% endif %}</dd></div>
+  <div class="summary-row summary-total"><dt>{% if return_request.status == 'refunded' %}Remboursé{% else %}Remboursement estimé{% endif %}</dt><dd>{{ return_request.estimated_refund|price }}</dd></div>
+</dl>

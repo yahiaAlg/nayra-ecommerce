@@ -1,0 +1,30 @@
+{% extends "emails/base_email.html" %}
+{% load core_extras %}
+
+{% block eyebrow_text %}{{ booking_label }} — mise à jour{% endblock %}
+
+{% block content %}
+{% include "emails/_title.html" with text="Bonjour "|add:first_name|add:"," %}
+<p style="margin:0 0 24px;font-size:14px;line-height:1.7;color:#43343C;">
+  Votre {% if booking_type == "fitting" %}essayage{% else %}retouche{% endif %} à <strong>{{ booking.store.name }}</strong> est maintenant
+  <strong>{{ booking.get_status_display }}</strong>.
+</p>
+{% if booking.status == "confirmed" %}
+<p style="margin:0 0 20px;font-size:13px;line-height:1.7;color:#43343C;">C'est confirmé : nous vous attendons au magasin à l'heure convenue.{% if booking_type == "alteration" %} Pensez à apporter la pièce à retoucher.{% endif %}</p>
+{% elif booking.status == "completed" %}
+<p style="margin:0 0 20px;font-size:13px;line-height:1.7;color:#43343C;">Merci de votre visite, nous espérons que tout s'est bien passé.</p>
+{% elif booking.status == "cancelled" %}
+<p style="margin:0 0 20px;font-size:13px;line-height:1.7;color:#43343C;">Ce rendez-vous a été annulé. Écrivez-nous ou refaites une demande si vous souhaitez en reprendre un.</p>
+{% endif %}
+
+{% include "emails/_info_row.html" with label="Date" value=booking.date|date:"l j F Y" %}
+{% include "emails/_info_row.html" with label="Créneau" value=booking.get_time_slot_display %}
+{% include "emails/_info_row.html" with label="Magasin" value=booking.store.name %}
+{% include "emails/_info_row.html" with label="Pièce" value=booking.product.name %}
+{% if booking_type == "alteration" %}{% include "emails/_tier_row.html" with tier=booking.alteration_tier %}{% endif %}
+{% if booking.status == "confirmed" %}
+<p style="margin:20px 0 0;font-size:13px;line-height:1.7;color:#43343C;">
+  {{ booking.store.address }}, {{ booking.store.city }}{% if booking.store.phone %} &middot; {{ booking.store.phone }}{% endif %}
+</p>
+{% endif %}
+{% endblock %}

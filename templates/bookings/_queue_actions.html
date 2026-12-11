@@ -1,0 +1,4 @@
+{% comment %}Une action = un petit formulaire POST. Paramètres : `booking`, `booking_type`.{% endcomment %}
+{% for status, label in booking.actions %}
+<form method="post" action="{% url 'bookings:booking_update_status' booking_type=booking_type pk=booking.pk %}" class="queue-action">{% csrf_token %}<input type="hidden" name="status" value="{{ status }}"><button type="submit" class="{% if status == 'cancelled' %}btn-line{% else %}btn-outline btn-sm{% endif %}">{{ label }}</button></form>
+{% endfor %}

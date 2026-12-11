@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load core_extras %}
+{% block title %}Journal — {{ site_name }}{% endblock %}
+{% block meta_description %}Le Journal de {{ site_name }} : coulisses, conseils de style et actualités de la maison.{% endblock %}
+{% block content %}
+{% include "_page_header.html" with title="Le Journal" crumb="Journal" lead="Coulisses, conseils de style et actualités de la maison." %}
+<section class="story-page container-x">
+  {% if featured_story %}
+  <article class="story-featured">
+    <a class="story-media" href="{% url 'content:story_detail' slug=featured_story.slug %}" tabindex="-1" aria-hidden="true">
+      {% if featured_story.cover_image %}<img src="{{ featured_story.cover_image.url }}" alt="" fetchpriority="high" width="1200" height="900" {% img_attrs featured_story.cover_image "(max-width: 860px) 100vw, 60vw" %}>{% endif %}
+    </a>
+    <div class="story-featured-body">
+      <p class="eyebrow">À la une</p>
+      <h2><a href="{% url 'content:story_detail' slug=featured_story.slug %}">{{ featured_story.title }}</a></h2>
+      {% if featured_story.excerpt %}<p>{{ featured_story.excerpt }}</p>{% endif %}
+      <p class="story-date"><i class='bx bx-calendar' aria-hidden="true"></i>{{ featured_story.published_at|date:"j F Y" }}</p>
+      <a href="{% url 'content:story_detail' slug=featured_story.slug %}" class="btn-line">Lire l'article <i class='bx bx-right-arrow-alt' aria-hidden="true"></i></a>
+    </div>
+  </article>
+  {% if stories %}
+  <ul class="story-grid">
+    {% for story in stories %}
+    <li class="story-card">
+      <a class="story-media" href="{% url 'content:story_detail' slug=story.slug %}" tabindex="-1" aria-hidden="true">
+        {% if story.cover_image %}<img src="{{ story.cover_image.url }}" alt="" loading="lazy" width="800" height="600" {% img_attrs story.cover_image "(max-width: 860px) 100vw, 33vw" %}>{% endif %}
+      </a>
+      <div class="story-card-body">
+        <h2><a href="{% url 'content:story_detail' slug=story.slug %}">{{ story.title }}</a></h2>
+        {% if story.excerpt %}<p>{{ story.excerpt }}</p>{% endif %}
+        <p class="story-date"><i class='bx bx-calendar' aria-hidden="true"></i>{{ story.published_at|date:"j F Y" }}</p>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-arch" aria-hidden="true"><i class='bx bx-news'></i></div>
+    <h3>Aucun article pour le moment</h3>
+    <p>Les prochains articles du Journal apparaîtront ici.</p>
+    <a href="{% url 'catalog:shop' %}" class="btn-primary-n">Découvrir les nouveautés</a>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

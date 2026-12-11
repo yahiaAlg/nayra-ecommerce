@@ -1,0 +1,17 @@
+{% comment %}
+  Lignes du récapitulatif (panier ET tunnel de commande) : un seul balisage, repeint sur place par base.js
+  (AJAX n° 1 : attributs data-sum). Paramètres : `summary`, `promo_code` (facultatif).
+  « Offerte » = frais à zéro ; « Calculée selon votre wilaya » tant qu'aucune wilaya n'est choisie.
+{% endcomment %}
+{% load core_extras %}
+<dl class="summary-rows">
+  <div class="summary-row"><dt>Sous-total</dt><dd data-sum="subtotal">{{ summary.subtotal|price }}</dd></div>
+  <div class="summary-row summary-discount" data-sum-row="discount"{% if not summary.discount_amount %} hidden{% endif %}>
+    <dt>Remise<span data-promo-label>{% if promo_code %} ({{ promo_code.code }}){% endif %}</span></dt>
+    <dd data-sum="discount">&minus;{{ summary.discount_amount|price }}</dd>
+  </div>
+  <div class="summary-row"><dt>Livraison</dt><dd data-sum="shipping">{% if summary.shipping_known %}{% if summary.shipping_cost == 0 %}Offerte{% else %}{{ summary.shipping_cost|price }}{% endif %}{% else %}Calculée selon votre wilaya{% endif %}</dd></div>
+  <div class="summary-row"><dt>TVA</dt><dd data-sum="vat">{{ summary.vat_amount|price }}</dd></div>
+  <div class="summary-row summary-total"><dt>Total</dt><dd data-sum="total">{{ summary.total|price }}</dd></div>
+</dl>
+{% if not summary.shipping_known %}<p class="summary-note">Livraison et TVA calculées une fois l'adresse et le mode choisis.</p>{% endif %}

@@ -1,0 +1,10 @@
+{% comment %}
+  Un champ de formulaire du design system : libellé, widget, aide, erreurs. Paramètre : `field` (BoundField).
+  Les erreurs sont reliées au champ par aria-describedby côté navigateur (voir base.js) et annoncées (role="alert").
+{% endcomment %}
+<div class="form-group{% if field.errors %} has-error{% endif %}">
+  <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}{% if not field.field.required %} <span class="form-optional">(facultatif)</span>{% endif %}</label>
+  {{ field }}
+  {% if field.help_text %}<p class="form-help">{{ field.help_text }}</p>{% endif %}
+  {% for error in field.errors %}<p class="form-error" role="alert" data-error-for="{{ field.id_for_label }}">{{ error }}</p>{% endfor %}
+</div>

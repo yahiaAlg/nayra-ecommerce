@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load core_extras %}
+{% block title %}Retouche demandée — {{ site_name }}{% endblock %}
+{% block content %}
+<section class="success-page container-x">
+  {% include "bookings/_confirmation.html" with eyebrow="Retouche demandée" %}
+  <dl class="pay-dl svc-recap">
+    <div><dt>Formule</dt><dd>{{ booking.alteration_tier.get_name_display }} · {{ tier_price|price }}</dd></div>
+    <div><dt>Pièce</dt><dd>{{ booking.product.name }}{% if booking.wardrobe_entry %}<br><small>Code pièce {{ booking.wardrobe_entry.piece_code }}</small>{% endif %}</dd></div>
+    <div><dt>Magasin</dt><dd>{{ booking.store.name }}<br><small>{{ booking.store.address }}</small></dd></div>
+    <div><dt>Date</dt><dd>{{ booking.date|date:"l j F Y" }} · {{ booking.get_time_slot_display }}</dd></div>
+    <div><dt>Contact</dt><dd>{{ booking.contact_first_name }} {{ booking.contact_last_name }}<br>{{ booking.contact_phone }}</dd></div>
+  </dl>
+  <p class="success-actions"><a href="{% url 'catalog:shop' %}" class="btn-primary-n">Continuer mes achats</a>{% if user.is_authenticated %}<a href="{% url 'accounts:account' %}?onglet=wardrobe" class="btn-line">Ma garde-robe</a>{% endif %}</p>
+</section>
+{% endblock %}

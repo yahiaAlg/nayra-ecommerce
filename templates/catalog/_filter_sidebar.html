@@ -1,0 +1,84 @@
+{% load core_extras catalog_extras %}
+{% comment %}
+  Filtres : un <form method="get"> qui se renvoie à chaque changement (URL partageable, bouton retour fonctionnel).
+  Sans JavaScript, le bouton « Appliquer » reste visible. Paramètres : `kind` (« clothing » ou « accessory »), `form`, `category_counts`, `price_ceiling`, `color_options`.
+{% endcomment %}
+<form method="get" class="filter-sidebar" id="filterSidebar" data-autosubmit data-drawer aria-label="Filtres">
+  <div class="filter-head">
+    <h2 class="filter-title">Filtres</h2>
+    <button type="button" class="filter-close" data-filter-close aria-label="Fermer les filtres"><i class='bx bx-x' aria-hidden="true"></i></button>
+  </div>
+
+  <fieldset class="filter-group">
+    <legend>Catégorie</legend>
+    {% for cat in form.fields.category.queryset %}
+    <label class="filter-check">
+      <input type="checkbox" name="category" value="{{ cat.slug }}"{% if cat.slug in form.category.value %} checked{% endif %}>
+      <span class="filter-check-box" aria-hidden="true"></span>
+      <span class="filter-check-label">{{ cat.name }}</span>
+      <span class="filter-count">{{ category_counts|dict_get:cat.slug }}</span>
+    </label>
+    {% endfor %}
+  </fieldset>
+
+  <fieldset class="filter-group">
+    <legend>Prix maximum</legend>
+    {% with current=form.slider_value %}
+    <input type="range" name="max_price" min="0" max="{{ price_ceiling }}" step="500" value="{{ current }}" class="filter-range" id="priceRange" aria-label="Prix maximum" data-range-output="priceOut">
+    <div class="filter-range-out"><span>0&nbsp;DA</span><output id="priceOut" for="priceRange">{{ current|price }}</output></div>
+    {% endwith %}
+  </fieldset>
+
+  {% if kind == "clothing" %}
+  <fieldset class="filter-group">
+    <legend>Longueur minimale</legend>
+    {% for value, label in form.fields.min_length.choices %}
+    <label class="filter-check radio">
+      <input type="radio" name="min_length" value="{{ value }}"{% if form.min_length.value|default:"" == value %} checked{% endif %}>
+      <span class="filter-check-box" aria-hidden="true"></span>
+      <span class="filter-check-label">{{ label }}</span>
+    </label>
+    {% endfor %}
+  </fieldset>
+
+  <fieldset class="filter-group">
+    <legend>Disponibilité</legend>
+    {% for value, label in form.fields.availability.choices %}
+    <label class="filter-check">
+      <input type="checkbox" name="availability" value="{{ value }}"{% if value in form.availability.value %} checked{% endif %}>
+      <span class="filter-check-box" aria-hidden="true"></span>
+      <span class="filter-check-label">{{ label }}</span>
+    </label>
+    {% endfor %}
+  </fieldset>
+
+  {% if color_options %}
+  <fieldset class="filter-group">
+    <legend>Couleur</legend>
+    <div class="filter-swatches">
+      {% for color in color_options %}
+      <label class="swatch-field" title="{{ color.name }}">
+        <input type="checkbox" name="color" value="{{ color.name }}"{% if color.name in form.color.value %} checked{% endif %}>
+        {% include "catalog/_swatch.html" with hex=color.hex_value %}
+        <span class="visually-hidden">{{ color.name }}</span>
+      </label>
+      {% endfor %}
+    </div>
+  </fieldset>
+  {% endif %}
+  {% else %}
+  <fieldset class="filter-group">
+    <label class="filter-check">
+      <input type="checkbox" name="in_stock_only" value="on"{% if form.in_stock_only.value %} checked{% endif %}>
+      <span class="filter-check-box" aria-hidden="true"></span>
+      <span class="filter-check-label">En stock uniquement</span>
+    </label>
+  </fieldset>
+  {% endif %}
+
+  {# Le tri vit dans la barre d'outils, mais fait partie de la même requête GET : champ caché relié par l'attribut `form`. #}
+  <div class="filter-actions">
+    <button type="submit" class="btn-primary-n btn-block filter-apply">Voir les {{ result_count }}&nbsp;résultat{{ result_count|pluralize }}</button>
+    {% if is_filtered %}<a href="{{ request.path }}" class="btn-line filter-reset">Réinitialiser les filtres</a>{% endif %}
+  </div>
+</form>

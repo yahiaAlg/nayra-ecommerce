@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% load static core_extras %}
+{% block title %}Nos magasins — {{ site_name }}{% endblock %}
+{% block meta_description %}Retrouvez nos magasins pour essayer vos pièces et confier vos retouches, dans toute l'Algérie.{% endblock %}
+{% block content %}
+{% include "_page_header.html" with title="Nos magasins" crumb="Magasins" lead="Essayez vos pièces et confiez-nous vos retouches, près de chez vous." %}
+<section class="stores-page container-x">
+  <form method="get" action="{% url 'stores:store_list' %}" class="store-search" role="search">
+    <label class="form-label" for="{{ form.q.id_for_label }}">{{ form.q.label }}</label>
+    <div class="store-search-row">
+      {{ form.q }}
+      <button type="submit" class="btn-dark"><i class='bx bx-search' aria-hidden="true"></i>Rechercher</button>
+    </div>
+    <p class="form-help">Par nom, ville, adresse ou wilaya (son nom ou son numéro).</p>
+    {% if query %}<a class="btn-line" href="{% url 'stores:store_list' %}">Voir tous les magasins</a>{% endif %}
+  </form>
+
+  <div class="stores-layout">
+    <div class="store-results">
+      <p class="store-count" role="status">{{ stores|length }} magasin{{ stores|length|pluralize }}{% if query %} pour « {{ query }} »{% endif %}</p>
+      {% if stores %}
+      <ul class="store-list">
+        {% for store in stores %}
+        <li class="store-card" id="magasin-{{ store.slug }}">
+          <header>
+            <h2 class="store-name">{{ store.name }}</h2>
+            <span class="chip">{{ store.get_wilaya_display }}</span>
+          </header>
+          <p class="store-address"><i class='bx bx-map-pin' aria-hidden="true"></i>{{ store.address }}</p>
+          <dl class="store-facts">
+            <div><dt><i class='bx bx-phone' aria-hidden="true"></i><span class="visually-hidden">Téléphone</span></dt><dd><a href="tel:{{ store.phone|cut:' ' }}">{{ store.phone }}</a></dd></div>
+            <div><dt><i class='bx bx-time' aria-hidden="true"></i><span class="visually-hidden">Horaires</span></dt><dd>{{ store.hours }}</dd></div>
+          </dl>
+          <div class="store-actions">
+            <a href="{% url 'bookings:fitting' %}" class="btn-primary-n btn-sm"><i class='bx bx-user-check' aria-hidden="true"></i>Prendre rendez-vous</a>
+            <a href="{{ store.maps_url }}" class="btn-outline btn-sm" target="_blank" rel="noopener"><i class='bx bx-directions' aria-hidden="true"></i>Itinéraire<span class="visually-hidden"> (nouvel onglet)</span></a>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="empty-state">
+        <div class="empty-arch" aria-hidden="true"><i class='bx bx-map-alt'></i></div>
+        <h3>Aucun magasin ne correspond à votre recherche</h3>
+        <p>Essayez une autre ville, ou un numéro de wilaya.</p>
+        <a href="{% url 'stores:store_list' %}" class="btn-primary-n">Voir tous les magasins</a>
+      </div>
+      {% endif %}
+    </div>
+
+    <aside class="store-map" aria-label="Carte des magasins">
+      <div class="store-map-frame">
+        <img src="{% static 'img/algeria-map.svg' %}" alt="Carte de l'Algérie" width="210" height="190">
+        <svg class="map-pins" width="100%" height="100%" focusable="false">
+          {% for store in stores %}
+          <a class="map-pin" href="#magasin-{{ store.slug }}" aria-label="{{ store.name }}, {{ store.city }}">
+            <circle class="map-pin-hit" cx="{{ store.map_x|floatformat:'2u' }}%" cy="{{ store.map_y|floatformat:'2u' }}%" r="22"/>
+            <g class="map-pin-mark" aria-hidden="true"><circle class="map-pin-ring" cx="{{ store.map_x|floatformat:'2u' }}%" cy="{{ store.map_y|floatformat:'2u' }}%" r="10.5"/><circle class="map-pin-dot" cx="{{ store.map_x|floatformat:'2u' }}%" cy="{{ store.map_y|floatformat:'2u' }}%" r="7"/></g>
+          </a>
+          {% endfor %}
+        </svg>
+      </div>
+      <h2 class="store-map-title">{{ total_store_count }} magasin{{ total_store_count|pluralize }} en Algérie</h2>
+      <p class="store-map-note">Sélectionnez un repère pour retrouver le magasin dans la liste.</p>
+    </aside>
+  </div>
+</section>
+{% endblock %}

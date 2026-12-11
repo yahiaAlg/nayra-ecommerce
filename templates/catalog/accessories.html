@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Accessoires — {{ site_name }}{% endblock %}
+{% block meta_description %}Foulards, hijabs, sacs, chaussures, bijoux et ceintures pour compléter votre tenue.{% endblock %}
+{% block content %}
+{% include "_page_header.html" with title="Accessoires" crumb="Accessoires" lead="Foulards, sacs, chaussures, bijoux et ceintures pour finir la tenue." %}
+{% include "catalog/_listing.html" with kind="accessory" noun="article" noun_plural="articles" %}
+{% endblock %}

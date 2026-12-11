@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load core_extras %}
+{% block title %}Commande {{ order.reference }} enregistrée — {{ site_name }}{% endblock %}
+{% block meta_description %}Votre commande est enregistrée.{% endblock %}
+{% block content %}
+<section class="success-page container-x">
+  <div class="success-block">
+    <span class="success-icon"><i class='bx bx-check' aria-hidden="true"></i></span>
+    <p class="success-eyebrow">Commande enregistrée</p>
+    <h1 class="success-title">Merci, {{ order.contact_first_name }}.</h1>
+    <p class="success-ref">Référence <strong>{{ order.reference }}</strong></p>
+    <p class="success-badges"><span class="order-status-badge {{ order.status }}">{{ order.get_status_display }}</span> {% include "orders/_payment_chip.html" %}</p>
+    <p class="success-note">
+      {% if order.payment_method == 'manual' %}Nous vous contacterons pour confirmer la livraison et le paiement. Le détail vous parvient aussi par e-mail à {{ order.contact_email }}.
+      {% elif order.payment_method == 'baridimob' %}Il reste à effectuer le virement puis à nous envoyer votre justificatif. Les coordonnées et le formulaire sont sur la page de paiement.
+      {% else %}Votre règlement par carte se termine sur la page de paiement sécurisée. La commande n'est marquée payée qu'à la confirmation de la banque.{% endif %}
+    </p>
+    <div class="success-actions">
+      {% include "orders/_payment_cta.html" %}
+      <a href="{% url 'orders:order_track' reference=order.reference %}" class="btn-outline">Suivre ma commande</a>
+      <a href="{% url 'catalog:shop' %}" class="btn-line">Continuer mes achats</a>
+    </div>
+  </div>
+
+  <div class="success-detail">
+    <div>
+      <h2 class="checkout-title">Votre commande</h2>
+      {% include "orders/_order_lines.html" %}
+    </div>
+    <div>
+      {% include "orders/_order_facts.html" %}
+      <section class="review-block"><header><h3>Suivi</h3></header>
+        <ol class="mini-track">{% for event in order.shipment_events.all %}<li class="{% if event.is_reached %}done{% endif %}"><span class="mini-dot" aria-hidden="true"></span>{{ event.get_stage_display }}</li>{% endfor %}</ol>
+      </section>
+      {% if not user.is_authenticated %}<p class="form-help">Conservez cette référence : avec l'adresse e-mail de la commande, elle vous permet de la <a href="{% url 'orders:guest_order_lookup' %}">retrouver</a>.</p>{% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

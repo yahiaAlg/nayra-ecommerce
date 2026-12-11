@@ -1,0 +1,20 @@
+{% extends "emails/base_email.html" %}
+{% load core_extras %}
+
+{% block eyebrow_text %}Remboursement effectué{% endblock %}
+
+{% block content %}
+{% include "emails/_title.html" with text="Bonjour "|add:return_request.contact_first_name|add:"," %}
+<p style="margin:0 0 20px;font-size:14px;line-height:1.7;color:#43343C;">
+  Votre retour <strong>{{ return_request.reference }}</strong> (commande <strong>{{ order.reference }}</strong>) est remboursé.
+</p>
+{% include "emails/_return_lines.html" with items=items %}
+{% include "emails/_info_row.html" with label="Montant remboursé" value=refund.amount|money %}
+{% include "emails/_info_row.html" with label="Mode de remboursement" value=refund.get_method_display %}
+{% include "emails/_info_row.html" with label="Référence" value=refund.reference %}
+{% include "emails/_info_row.html" with label="Date" value=refund.paid_at|date:"d/m/Y" %}
+<p style="margin:12px 0 0;font-size:12px;line-height:1.7;color:#6F6168;">
+  Selon votre banque ou La Poste, le montant peut mettre quelques jours à apparaître sur votre compte.
+</p>
+{% include "emails/_button.html" with url=return_url label="Voir mon retour" %}
+{% endblock %}

@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% load core_extras catalog_extras %}
+{% block title %}Composer ma tenue — {{ site_name }}{% endblock %}
+{% block meta_description %}Composez votre tenue pas à pas : pièce, couleur, taille, options et accessoires, avec le total en direct.{% endblock %}
+{% block content %}
+{% include "_page_header.html" with title="Composer ma tenue" crumb="Composer ma tenue" lead="Choisissez votre pièce, personnalisez-la, complétez-la : le total se met à jour à chaque choix." %}
+
+{% if not selected %}
+<section class="look-pick container-x" aria-labelledby="lookPickTitle">
+  <h2 class="look-step-title" id="lookPickTitle"><span class="step-num">1</span>Choisissez votre pièce</h2>
+  {% if pieces %}
+  <ul class="look-pieces">
+    {% for piece in pieces %}
+    {% with image=piece.images.all|first %}
+    <li>
+      <a href="{% url 'catalog:look_builder_piece' slug=piece.slug %}" class="look-piece">
+        <span class="look-piece-media">{% if image %}<img src="{{ image.image.url }}" alt="" loading="lazy" width="300" height="400" {% img_attrs image.image "(max-width: 560px) 45vw, 220px" %}>{% endif %}</span>
+        <span class="look-piece-cat">{{ piece.category.name }}</span>
+        <span class="look-piece-name">{{ piece.name }}</span>
+        <span class="look-piece-price">{{ piece.price|price }}</span>
+      </a>
+    </li>
+    {% endwith %}
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-arch"><i class='bx bx-customize' aria-hidden="true"></i></div>
+    <h3>La collection arrive bientôt</h3>
+    <p>Aucune pièce n'est encore en ligne.</p>
+    <a href="{% url 'content:home' %}" class="btn-primary-n">Retour à l'accueil</a>
+  </div>
+  {% endif %}
+</section>
+
+{% else %}
+{% with image=selected.images.all|first %}
+<div class="look-layout container-x">
+  <form method="post" action="{% url 'cart:add_to_cart' %}" class="look-steps" id="lookForm" data-add-to-cart-form data-look-form
+        data-total-url="{% url 'catalog:look_total' %}" data-product-id="{{ selected.id }}">
+    {% csrf_token %}
+    <input type="hidden" name="product_id" value="{{ selected.id }}">
+    <input type="hidden" name="quantity" value="1">
+
+    {% for step in steps %}
+    <section class="config-step" aria-labelledby="step{{ forloop.counter }}">
+      <h2 class="look-step-title" id="step{{ forloop.counter }}"><span class="step-num">{{ forloop.counter }}</span>{{ step.label }}</h2>
+
+      {% if step.key == "piece" %}
+      <div class="look-chosen">
+        <span class="look-chosen-media">{% if image %}<img src="{{ image.image.url }}" alt="" loading="lazy" width="120" height="160" {% img_attrs image.image "90px" %}>{% endif %}</span>
+        <div>
+          <p class="look-chosen-name">{{ selected.name }}</p>
+          <p class="look-chosen-price">{{ selected.price|price }} · <span class="product-card-availability {{ selected.availability_css_class }}">{{ selected.availability_label }}</span></p>
+          <a href="{% url 'catalog:look_builder' %}" class="btn-line btn-sm">Changer de pièce</a>
+        </div>
+      </div>
+
+      {% elif step.key == "color" %}
+      <fieldset class="variant-group">
+        <legend class="form-label">Couleur&nbsp;: <span data-color-name>{{ selected.colors.all.0.name }}</span></legend>
+        <div class="variant-row">
+          {% for color in selected.colors.all %}
+          <label class="swatch-field" title="{{ color.name }}">
+            <input type="radio" name="color" value="{{ color.name }}"{% if forloop.first %} checked{% endif %} data-color-radio>
+            {% include "catalog/_swatch.html" with hex=color.hex_value %}
+            <span class="visually-hidden">{{ color.name }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+
+      {% elif step.key == "size" %}
+      <fieldset class="variant-group" id="sizeGroup">
+        <legend class="form-label">Taille&nbsp;: <span data-size-name>à choisir</span></legend>
+        <div class="variant-row">
+          {% for size in selected.sizes.all %}
+          <label class="size-field"><input type="radio" name="size" value="{{ size.label }}" data-size-radio><span class="size-tile">{{ size.label }}</span></label>
+          {% endfor %}
+        </div>
+      </fieldset>
+
+      {% elif step.key == "group" %}
+      <fieldset class="variant-group">
+        <legend class="visually-hidden">{{ step.group.name }}</legend>
+        <div class="variant-row option-row">
+          {% for option in step.group.options.all %}
+          <label class="size-field option-field">
+            <input type="radio" name="option_group_{{ step.group.pk }}" value="{{ option.pk }}" data-option-group="{{ step.group.pk }}" data-delta="{{ option.price_delta|stringformat:"s" }}"{% if option.is_default %} checked{% endif %}>
+            <span class="size-tile option-tile"><span class="option-label">{{ option.label }}</span><span class="option-delta">{{ option.price_delta|price_delta }}</span></span>
+          </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+
+      {% elif step.key == "accessories" %}
+      {% if recommended_accessories %}
+      <p class="form-help">Cochez ceux que vous voulez : chacun devient sa propre ligne dans votre panier.</p>
+      <ul class="look-accessories">
+        {% for accessory in recommended_accessories %}
+        {% with acc_image=accessory.images.all|first %}
+        <li>
+          <label class="look-acc{% if accessory.is_sold_out %} is-disabled{% endif %}">
+            <input type="checkbox" name="accessory" value="{{ accessory.pk }}" data-accessory{% if accessory.is_sold_out %} disabled{% endif %}>
+            <span class="look-acc-media">{% if acc_image %}<img src="{{ acc_image.image.url }}" alt="" loading="lazy" width="120" height="160" {% img_attrs acc_image.image "120px" %}>{% endif %}</span>
+            <span class="look-acc-body">
+              <span class="look-acc-name">{{ accessory.name }}</span>
+              <span class="look-acc-price">{{ accessory.price|price }}</span>
+              <span class="product-card-availability {{ accessory.availability_css_class }}">{{ accessory.availability_label }}</span>
+            </span>
+            <i class='bx bx-check look-acc-tick' aria-hidden="true"></i>
+          </label>
+          <a href="{% url 'catalog:product_detail' slug=accessory.slug %}" class="look-acc-link" target="_blank" rel="noopener">Voir la fiche<span class="visually-hidden"> de {{ accessory.name }} (nouvel onglet)</span></a>
+        </li>
+        {% endwith %}
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="form-help">Aucun accessoire n'est recommandé pour cette pièce. <a href="{% url 'catalog:accessories' %}">Voir tous les accessoires</a>.</p>
+      {% endif %}
+      {% endif %}
+    </section>
+    {% endfor %}
+  </form>
+
+  <aside class="look-summary" id="lookSummary" aria-labelledby="lookSummaryTitle">
+    <h2 id="lookSummaryTitle" class="look-summary-title">Ma tenue</h2>
+    <ul class="look-lines" id="lookLines" aria-live="polite">
+      {% for label, amount in initial_total.lines %}
+      <li><span>{{ label }}</span><span>{% if forloop.first %}{{ amount|price }}{% else %}{{ amount|price_delta }}{% endif %}</span></li>
+      {% endfor %}
+    </ul>
+    <div class="look-total"><span>Total</span><output id="lookTotal" for="lookForm" aria-live="polite">{{ initial_total.total|price }}</output></div>
+    {% if selected.is_sold_out %}
+    <p class="look-soldout">Cette pièce est actuellement épuisée.</p>
+    {% else %}
+    <div class="look-actions">
+      <button type="submit" form="lookForm" name="next" value="{{ request.get_full_path }}" class="btn-primary-n btn-lg btn-block"><i class='bx bx-shopping-bag' aria-hidden="true"></i>Ajouter au panier</button>
+      <button type="submit" form="lookForm" name="next" value="{% url 'orders:checkout_information' %}" class="btn-ghost btn-lg btn-block" data-lock>Acheter maintenant</button>
+    </div>
+    {% endif %}
+    <p class="look-note">Prix hors TVA — la TVA et la livraison sont calculées à la commande.</p>
+  </aside>
+</div>
+
+{% if not selected.is_sold_out %}
+<div class="look-bar" role="region" aria-label="Total de votre tenue">
+  <p class="look-bar-total"><span>Ma tenue</span> · <strong id="lookBarTotal">{{ initial_total.total|price }}</strong></p>
+  <button type="submit" form="lookForm" name="next" value="{{ request.get_full_path }}" class="btn-primary-n btn-sm">Ajouter au panier</button>
+</div>
+{% endif %}
+{% endwith %}
+{% endif %}
+{% endblock %}

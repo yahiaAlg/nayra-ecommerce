@@ -1,0 +1,10 @@
+{% comment %}Action de règlement à poursuivre. Paramètre : `order`. Rien si aucune action n'est ouverte.{% endcomment %}
+{% if order.status != 'cancelled' %}
+{% if order.uses_card_gateway and order.payment_state != 'confirmed' %}
+<a href="{% url 'orders:order_payment' reference=order.reference %}" class="btn-primary-n"><i class='bx bx-credit-card' aria-hidden="true"></i>{% if order.can_retry_card_payment and order.payment_state != 'pending' %}Réessayer le paiement{% else %}Payer maintenant{% endif %}</a>
+{% elif order.requires_payment_proof and order.can_upload_payment_proof %}
+<a href="{% url 'orders:order_payment' reference=order.reference %}" class="btn-primary-n"><i class='bx bx-upload' aria-hidden="true"></i>{% if order.payment_state == 'rejected' %}Renvoyer un justificatif{% else %}Envoyer mon justificatif{% endif %}</a>
+{% elif order.requires_payment_proof and order.payment_state == 'under_review' %}
+<a href="{% url 'orders:order_payment' reference=order.reference %}" class="btn-outline">Voir mon justificatif</a>
+{% endif %}
+{% endif %}

@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Centre d'aide — {{ site_name }}{% endblock %}
+{% block meta_description %}Livraison, tailles, retouches, essayages : les réponses à vos questions, et un formulaire pour nous écrire.{% endblock %}
+{% block content %}
+{% include "_page_header.html" with title="Centre d'aide" crumb="Aide" lead="Livraison, tailles, retouches, essayages : trouvez une réponse, ou écrivez-nous." %}
+<section class="help-page container-x">
+  <form method="get" action="{% url 'content:support' %}" class="help-search" role="search" data-faq-search data-search-url="{% url 'content:faq_search' %}">
+    <label class="form-label" for="{{ search_form.q.id_for_label }}">{{ search_form.q.label }}</label>
+    <div class="store-search-row">
+      {{ search_form.q }}
+      <button type="submit" class="btn-dark"><i class='bx bx-search' aria-hidden="true"></i>Rechercher</button>
+    </div>
+  </form>
+
+  <ul class="help-cats">
+    {% for cat in categories %}
+    <li><a href="{% url 'content:support' %}#cat-{{ cat.value }}" class="help-cat"><i class='bx {{ cat.icon }}' aria-hidden="true"></i><h2>{{ cat.label }}</h2><p>{{ cat.count }} question{{ cat.count|pluralize }}</p></a></li>
+    {% endfor %}
+  </ul>
+
+  <div class="help-faq">
+    <h2 class="section-title">Questions fréquentes</h2>
+    <p class="faq-count" role="status" data-faq-count>{% if query %}{{ result_count }} résultat{{ result_count|pluralize }} pour « {{ query }} »{% else %}{{ result_count }} question{{ result_count|pluralize }}{% endif %}</p>
+    <div id="faqResults" data-faq-results>
+      {% for group in faq_groups %}
+      <section class="faq-group">
+        <h3 id="cat-{{ group.value }}"><i class='bx {{ group.icon }}' aria-hidden="true"></i>{{ group.label }}</h3>
+        <div class="faq-list">
+          {% for item in group.items %}
+          <details class="faq-item"><summary>{{ item.question }}<i class='bx bx-chevron-down' aria-hidden="true"></i></summary><p>{{ item.answer }}</p></details>
+          {% endfor %}
+        </div>
+      </section>
+      {% empty %}
+      <div class="empty-state">
+        <div class="empty-arch" aria-hidden="true"><i class='bx bx-search-alt'></i></div>
+        <h3>Aucune réponse ne correspond à votre recherche</h3>
+        <p>Essayez un autre mot, ou écrivez-nous : nous vous répondons.</p>
+        <a href="{% url 'content:support' %}" class="btn-primary-n">Voir toutes les questions</a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="help-contact-grid" id="ecrire">
+    <section class="help-contact" aria-labelledby="help-write">
+      <h2 id="help-write"><i class='bx bx-envelope' aria-hidden="true"></i>Nous écrire</h2>
+      <p>{{ support.email_response_note }}</p>
+      <form method="post" action="{% url 'content:support' %}#ecrire" novalidate data-lock-form>
+        {% csrf_token %}
+        {% for error in contact_form.non_field_errors %}<p class="form-error" role="alert">{{ error }}</p>{% endfor %}
+        {% include "_form_field.html" with field=contact_form.name %}
+        {% include "_form_field.html" with field=contact_form.email %}
+        {% include "_form_field.html" with field=contact_form.subject %}
+        {% include "_form_field.html" with field=contact_form.message %}
+        <button type="submit" class="btn-primary-n btn-block" data-lock><i class='bx bx-send' aria-hidden="true"></i>Envoyer le message</button>
+      </form>
+    </section>
+    <aside class="help-contact" aria-labelledby="help-call">
+      <h2 id="help-call"><i class='bx bx-phone' aria-hidden="true"></i>Nous joindre</h2>
+      <ul class="help-contact-list">
+        <li><i class='bx bx-phone-call' aria-hidden="true"></i><span>{{ company.phone }}</span></li>
+        <li><i class='bx bx-time' aria-hidden="true"></i><span>{{ support.hours_text }}</span></li>
+        <li><i class='bx bx-mail-send' aria-hidden="true"></i><a href="mailto:{{ support.email_support }}">{{ support.email_support }}</a></li>
+        <li><i class='bx bx-mail-send' aria-hidden="true"></i><a href="mailto:{{ support.email_sales }}">{{ support.email_sales }}</a></li>
+      </ul>
+      <h3>Autres façons de nous retrouver</h3>
+      <ul class="help-contact-list">
+        <li><i class='bx bx-store-alt' aria-hidden="true"></i><a href="{% url 'stores:store_list' %}">Trouver un magasin</a></li>
+        <li><i class='bx bx-user-check' aria-hidden="true"></i><a href="{% url 'bookings:fitting' %}">Réserver un essayage</a></li>
+        <li><i class='bx bx-cut' aria-hidden="true"></i><a href="{% url 'bookings:alteration' %}">Réserver une retouche</a></li>
+        <li><i class='bx bx-envelope' aria-hidden="true"></i><a href="{% url 'support:contact' %}">Contacter un service</a></li>
+      </ul>
+    </aside>
+  </div>
+</section>
+{% endblock %}

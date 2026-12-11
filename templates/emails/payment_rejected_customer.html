@@ -1,0 +1,36 @@
+{% extends "emails/base_email.html" %}
+{% load core_extras %}
+
+{% block eyebrow_text %}Justificatif à corriger{% endblock %}
+
+{% block content %}
+{% include "emails/_title.html" with text="Bonjour "|add:order.contact_first_name|add:"," %}
+<p style="margin:0 0 20px;font-size:14px;line-height:1.7;color:#43343C;">
+  Nous n'avons pas pu confirmer le justificatif envoyé pour la commande <strong>{{ order.reference }}</strong>.
+  Votre commande est toujours conservée : renvoyez-nous un justificatif corrigé et nous la reprenons aussitôt.
+</p>
+{% if proof.review_note %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;background-color:#FBEDE7;border-left:4px solid #B83A0E;">
+  <tr>
+    <td style="padding:18px 22px;">
+      <div style="font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#B83A0E;margin-bottom:8px;">Ce qu'il faut corriger</div>
+      <p style="margin:0;font-size:13px;line-height:1.7;color:#43343C;white-space:pre-line;">{{ proof.review_note }}</p>
+    </td>
+  </tr>
+</table>
+{% endif %}
+
+{% include "emails/_transfer_details.html" %}
+
+{% include "emails/_button.html" with url=payment_url label="Téléverser un nouveau justificatif" %}
+{% if company.sales_payment_email %}
+<p style="margin:0;font-size:12px;line-height:1.7;color:#6F6168;">
+  Si vous avez déjà viré la somme et pensez qu'il s'agit d'une erreur, répondez à cet e-mail ou envoyez le reçu à
+  <strong>{{ company.sales_payment_email }}</strong> avec pour objet <strong>Paiement commande {{ order.reference }}</strong> : nous réglons cela directement avec vous.
+</p>
+{% else %}
+<p style="margin:0;font-size:12px;line-height:1.7;color:#6F6168;">
+  Si vous avez déjà viré la somme et pensez qu'il s'agit d'une erreur, répondez simplement à cet e-mail : nous réglons cela directement avec vous.
+</p>
+{% endif %}
+{% endblock %}

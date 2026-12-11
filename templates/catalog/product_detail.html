@@ -1,0 +1,287 @@
+{% extends "base.html" %}
+{% load core_extras catalog_extras %}
+{% block title %}{{ product.name }} — {{ site_name }}{% endblock %}
+{% block meta_description %}{{ product.description|truncatechars:155 }}{% endblock %}
+
+{% block content %}
+{% with images=product.images.all colors=product.colors.all sizes=product.sizes.all groups=product.option_groups.all spec_rows=product.specs.all %}
+<div class="container-x pdp-crumb">
+  <nav class="breadcrumb" aria-label="Fil d'Ariane">
+    <a href="{% url 'content:home' %}">Accueil</a><i class='bx bx-chevron-right' aria-hidden="true"></i>
+    {% if product.is_clothing %}<a href="{% url 'catalog:shop' %}">Boutique</a>{% else %}<a href="{% url 'catalog:accessories' %}">Accessoires</a>{% endif %}<i class='bx bx-chevron-right' aria-hidden="true"></i>
+    <span aria-current="page">{{ product.name }}</span>
+  </nav>
+</div>
+
+<section class="container-x pdp">
+  <!-- Galerie : piste CSS scroll-snap (glissement tactile), vignettes sur ordinateur -->
+  <div class="product-gallery">
+    <div class="product-gallery-main" id="galleryTrack" tabindex="0" aria-label="Photos de {{ product.name }}">
+      {% for image in images %}
+      <figure class="pg-slide">
+        <img src="{{ image.image.url }}" alt="{{ image.alt_text|default:product.name }}" width="900" height="1200"{% if forloop.first %} fetchpriority="high"{% else %} loading="lazy"{% endif %} {% img_attrs image.image "(max-width: 1024px) 100vw, 620px" %}>
+      </figure>
+      {% empty %}
+      <figure class="pg-slide"></figure>
+      {% endfor %}
+      {% if product.badge %}<span class="product-card-badge{% if product.badge == 'sale' %} sale{% endif %}">{{ product.get_badge_display }}</span>{% endif %}
+      {% if images|length > 1 %}<span class="pg-counter" aria-hidden="true"><span id="pgCur">1</span>&nbsp;/&nbsp;{{ images|length }}</span>{% endif %}
+    </div>
+    {% if images|length > 1 %}
+    <div class="product-gallery-thumbs">
+      {% for image in images %}
+      <button type="button" class="pg-thumb{% if forloop.first %} active{% endif %}" data-slide="{{ forloop.counter0 }}" aria-label="Voir la photo {{ forloop.counter }}"><img src="{{ image.image.url }}" alt="" loading="lazy" width="120" height="160" {% img_attrs image.image "84px" %}></button>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Informations d'achat -->
+  <div class="pdp-info">
+    <div class="pdp-meta"><a href="{% if product.is_clothing %}{% url 'catalog:shop' %}{% else %}{% url 'catalog:accessories' %}{% endif %}?category={{ product.category.slug }}" class="product-card-cat">{{ product.category.name }}</a></div>
+    <h1 class="pdp-title">{{ product.name }}</h1>
+    <a href="#reviews" class="pdp-rating" data-open-tab="reviews">
+      {% star_rating product.average_rating "1rem" %}
+      <span>{% if product.review_count_cached %}{{ product.review_count_cached }}&nbsp;avis{% else %}Aucun avis pour l'instant{% endif %}</span>
+    </a>
+    <div class="pdp-price-row">
+      <span class="pdp-price{% if product.old_price %} is-sale{% endif %}" id="pdpPrice" data-base="{{ product.price|stringformat:"s" }}">{{ product.price|price }}</span>
+      {% if product.old_price %}<span class="pdp-old"><span class="visually-hidden">Ancien prix&nbsp;: </span>{{ product.old_price|price }}</span>{% endif %}
+    </div>
+    <p class="pdp-tax-note">Prix hors TVA — la TVA est ajoutée et détaillée à la commande.</p>
+    <p class="product-card-availability {{ product.availability_css_class }} pdp-avail"><i class='bx {% if product.is_sold_out %}bx-x-circle{% elif product.is_pre_order %}bx-time-five{% else %}bx-check-circle{% endif %}' aria-hidden="true"></i> {{ product.availability_label }}</p>
+
+    <form method="post" action="{% url 'cart:add_to_cart' %}" class="pdp-form" id="addToCartForm" data-add-to-cart-form>
+      {% csrf_token %}
+      <input type="hidden" name="product_id" value="{{ product.id }}">
+
+      {% if colors %}
+      <fieldset class="variant-group">
+        <legend class="form-label">Couleur&nbsp;: <span data-color-name>{{ colors.0.name }}</span></legend>
+        <div class="variant-row">
+          {% for color in colors %}
+          <label class="swatch-field" title="{{ color.name }}">
+            <input type="radio" name="color" value="{{ color.name }}"{% if forloop.first %} checked{% endif %} data-color-radio>
+            {% include "catalog/_swatch.html" with hex=color.hex_value %}
+            <span class="visually-hidden">{{ color.name }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      {% endif %}
+
+      {% if sizes %}
+      <fieldset class="variant-group" id="sizeGroup">
+        <legend class="form-label">Taille&nbsp;: <span data-size-name>à choisir</span></legend>
+        <div class="variant-row">
+          {% for size in sizes %}
+          <label class="size-field">
+            <input type="radio" name="size" value="{{ size.label }}" data-size-radio>
+            <span class="size-tile">{{ size.label }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      {% endif %}
+
+      {% for group in groups %}
+      <fieldset class="variant-group">
+        <legend class="form-label">{{ group.name }}</legend>
+        <div class="variant-row option-row">
+          {% for option in group.options.all %}
+          <label class="size-field option-field">
+            <input type="radio" name="option_group_{{ group.pk }}" value="{{ option.pk }}" data-option-group="{{ group.pk }}" data-delta="{{ option.price_delta|stringformat:"s" }}"{% if option.is_default %} checked{% endif %}>
+            <span class="size-tile option-tile"><span class="option-label">{{ option.label }}</span><span class="option-delta">{{ option.price_delta|price_delta }}</span></span>
+          </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      {% endfor %}
+
+      {% if not product.is_sold_out %}
+      <div class="pdp-qty-row">
+        <div>
+          <label class="form-label" for="qty">Quantité</label>
+          <div class="qty-selector">
+            <button type="button" data-qty-btn="-1" aria-label="Diminuer la quantité"><i class='bx bx-minus' aria-hidden="true"></i></button>
+            <input type="number" id="qty" name="quantity" value="1" min="1"{% if not product.is_pre_order %} max="{{ product.stock_quantity }}"{% endif %} inputmode="numeric">
+            <button type="button" data-qty-btn="1" aria-label="Augmenter la quantité"><i class='bx bx-plus' aria-hidden="true"></i></button>
+          </div>
+        </div>
+        <div class="pdp-total" id="pdpTotalWrap" hidden>Avec vos options&nbsp;: <strong id="pdpTotal"></strong></div>
+      </div>
+      <div class="pdp-actions">
+        <button type="submit" name="next" value="{{ request.get_full_path }}" class="btn-primary-n btn-lg btn-block" id="mainAddBtn"><i class='bx bx-shopping-bag' aria-hidden="true"></i>Ajouter au panier</button>
+        <button type="submit" name="next" value="{% url 'orders:checkout_information' %}" class="btn-dark btn-lg btn-block" data-lock>Acheter maintenant</button>
+      </div>
+      {% else %}
+      <p class="pdp-soldout">Cette pièce est actuellement épuisée.</p>
+      {% endif %}
+    </form>
+    <div id="purchaseAnchor" class="purchase-anchor" aria-hidden="true"></div>
+
+    <div class="pdp-secondary">
+      <form method="post" action="{% url 'catalog:favorites_toggle' %}">
+        {% csrf_token %}
+        <input type="hidden" name="product_id" value="{{ product.id }}">
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        {% if product.id in header_favorites_ids %}
+        <button type="submit" class="btn-outline" aria-pressed="true"><i class='bx bxs-heart' aria-hidden="true"></i>Retirer des favoris</button>
+        {% else %}
+        <button type="submit" class="btn-outline" aria-pressed="false"><i class='bx bx-heart' aria-hidden="true"></i>Ajouter aux favoris</button>
+        {% endif %}
+      </form>
+      {% if product.is_clothing %}
+      <form method="post" action="{% url 'catalog:compare_toggle' %}">
+        {% csrf_token %}
+        <input type="hidden" name="product_id" value="{{ product.id }}">
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button type="submit" class="btn-outline" aria-pressed="{% if product.id in header_compare_ids %}true{% else %}false{% endif %}"><i class='bx bx-git-compare' aria-hidden="true"></i>{% if product.id in header_compare_ids %}Retirer de la comparaison{% else %}Comparer{% endif %}</button>
+      </form>
+      <a href="{% url 'catalog:look_builder_piece' slug=product.slug %}" class="btn-line"><i class='bx bx-customize' aria-hidden="true"></i>Composer ma tenue</a>
+      {% endif %}
+    </div>
+
+    <ul class="pdp-trust">
+      <li><i class='bx bxs-truck' aria-hidden="true"></i>Livraison offerte dès {{ free_shipping_threshold|price }} d'achats</li>
+      <li><i class='bx bx-money' aria-hidden="true"></i>Paiement à la livraison disponible</li>
+      {% if product.is_clothing %}<li><i class='bx bx-user-check' aria-hidden="true"></i>Essayage et retouches en magasin</li>{% endif %}
+    </ul>
+  </div>
+</section>
+
+<!-- Onglets -->
+<section class="container-x pdp-tabs-section" id="reviews">
+  <div class="product-tabs" role="tablist">
+    <button type="button" class="product-tab active" role="tab" data-tab="description" aria-selected="true">Description</button>
+    <button type="button" class="product-tab" role="tab" data-tab="specs" aria-selected="false">Caractéristiques</button>
+    <button type="button" class="product-tab" role="tab" data-tab="reviews" aria-selected="false">Avis ({{ product.review_count_cached }})</button>
+  </div>
+  <div class="product-tab-panels">
+    <div class="product-tab-content active" id="tab-description" role="tabpanel">
+      <div class="prose">
+        <p>{{ product.description|linebreaksbr }}</p>
+        {% if product.features %}<ul class="feature-list">{% for feature in product.features %}<li><i class='bx bx-check' aria-hidden="true"></i>{{ feature }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+      {% with film=product.video_source %}
+      {% if film %}
+      <div class="pdp-film">
+        <h3 class="pdp-sub">La pièce en mouvement</h3>
+        {% if film.kind == "file" %}
+        <video controls preload="none" playsinline{% if film.poster %} poster="{{ film.poster }}"{% endif %}><source src="{{ film.url }}"{% if film.mime %} type="{{ film.mime }}"{% endif %}></video>
+        {% else %}
+        <div class="pdp-embed"><iframe src="{{ film.url }}" title="Film : {{ product.name }}" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+        {% endif %}
+      </div>
+      {% endif %}
+      {% endwith %}
+    </div>
+
+    <div class="product-tab-content" id="tab-specs" role="tabpanel">
+      {% if spec_rows %}
+      <table class="table spec-table"><tbody>{% for spec in spec_rows %}<tr><td>{{ spec.key }}</td><td>{{ spec.value }}</td></tr>{% endfor %}</tbody></table>
+      {% else %}<p class="muted">Les caractéristiques de cette pièce seront bientôt renseignées.</p>{% endif %}
+    </div>
+
+    <div class="product-tab-content" id="tab-reviews" role="tabpanel">
+      <div class="reviews-layout">
+        <div class="reviews-summary">
+          <div class="reviews-avg"><strong>{{ product.average_rating|floatformat:1 }}</strong>{% star_rating product.average_rating "1.2rem" %}<span>{{ reviews|length }}&nbsp;avis</span></div>
+          <ul class="rating-bars" aria-label="Répartition des notes">
+            {% for star, row in rating_breakdown.items %}
+            <li><span class="rb-label">{{ star }}&nbsp;<i class='bx bxs-star' aria-hidden="true"></i></span><span class="rb-track"><svg class="rb-bar" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="rb-fill" width="{{ row.percent|floatformat:"0u" }}" height="6"/></svg></span><span class="rb-pct">{{ row.percent }}&nbsp;%</span></li>
+            {% endfor %}
+          </ul>
+        </div>
+
+        <div class="reviews-main">
+          {% for review in reviews %}
+          <article class="review">
+            <header>
+              {% star_rating review.rating "1rem" %}
+              <strong>{{ review.author_name }}</strong>
+              {% if review.is_verified_purchase %}<span class="chip success">Achat vérifié</span>{% endif %}
+              <time datetime="{{ review.created_at|date:'Y-m-d' }}">{{ review.created_at|date:"j F Y" }}</time>
+            </header>
+            {% if review.title %}<h4>{{ review.title }}</h4>{% endif %}
+            {% if review.body %}<p>{{ review.body }}</p>{% endif %}
+          </article>
+          {% empty %}
+          <p class="muted">Soyez la première à donner votre avis sur cette pièce.</p>
+          {% endfor %}
+
+          <div class="review-form-wrap">
+            {% if user.is_authenticated %}
+            <h3 class="pdp-sub">{% if my_review %}Modifier mon avis{% else %}Donner mon avis{% endif %}</h3>
+            <form method="post" action="{% url 'catalog:review_submit' slug=product.slug %}" class="review-form">
+              {% csrf_token %}
+              <fieldset class="star-input">
+                <legend class="form-label">Votre note</legend>
+                <div class="star-input-row">
+                  {% for value, label in review_form.fields.rating.choices %}
+                  <input type="radio" name="rating" id="rate{{ value }}" value="{{ value }}"{% if review_form.rating.value|stringformat:"s" == value|stringformat:"s" %} checked{% endif %}>
+                  <label for="rate{{ value }}" title="{{ label }}"><i class='bx bxs-star' aria-hidden="true"></i><span class="visually-hidden">{{ label }}</span></label>
+                  {% endfor %}
+                </div>
+              </fieldset>
+              <div class="form-group"><label class="form-label" for="id_title">Titre (facultatif)</label><input class="form-control" type="text" name="title" id="id_title" maxlength="150" value="{{ review_form.title.value|default:'' }}"></div>
+              <div class="form-group"><label class="form-label" for="id_body">Votre avis (facultatif)</label><textarea class="form-control" name="body" id="id_body" rows="4">{{ review_form.body.value|default:'' }}</textarea></div>
+              <button type="submit" class="btn-dark">{% if my_review %}Mettre à jour mon avis{% else %}Publier mon avis{% endif %}</button>
+            </form>
+            {% if my_review %}
+            <form method="post" action="{% url 'catalog:review_delete' slug=product.slug %}" class="review-delete">
+              {% csrf_token %}<button type="submit" class="btn-line">Supprimer mon avis</button>
+            </form>
+            {% endif %}
+            {% else %}
+            <div class="review-login">
+              <p>Connectez-vous pour publier un avis sur cette pièce.</p>
+              <a href="{% url 'accounts:login' %}?next={{ request.path }}%23reviews" class="btn-outline">Se connecter</a>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% if recommended_accessories %}
+<section class="section tight surface-poudre">
+  <div class="container-x">
+    <div class="section-head"><div><div class="eyebrow">Avec cette pièce</div><h2 class="section-title">Complétez la tenue</h2></div></div>
+    <div class="product-grid">{% for product in recommended_accessories %}{% include "catalog/_product_card.html" %}{% endfor %}</div>
+  </div>
+</section>
+{% endif %}
+
+{% if related_products %}
+<section class="section tight">
+  <div class="container-x">
+    <div class="section-head"><div><div class="eyebrow">Dans le même esprit</div><h2 class="section-title">Vous aimerez aussi</h2></div></div>
+    <div class="product-grid">{% for product in related_products %}{% include "catalog/_product_card.html" %}{% endfor %}</div>
+  </div>
+</section>
+{% endif %}
+
+{% if recently_viewed %}
+<section class="section tight surface-poudre">
+  <div class="container-x">
+    <div class="section-head"><div><div class="eyebrow">Votre parcours</div><h2 class="section-title">Récemment consultés</h2></div></div>
+    <div class="product-grid">{% for product in recently_viewed %}{% include "catalog/_product_card.html" %}{% endfor %}</div>
+  </div>
+</section>
+{% endif %}
+
+{% if not product.is_sold_out %}
+<div class="sticky-purchase" id="stickyPurchase" aria-hidden="true">
+  <div class="container-x sticky-inner">
+    {% with first=images|first %}{% if first %}<img src="{{ first.image.url }}" alt="" loading="lazy" width="48" height="64" {% img_attrs first.image "48px" %}>{% endif %}{% endwith %}
+    <div class="sticky-text"><strong>{{ product.name }}</strong><span data-sticky-size>{% if sizes %}Taille à choisir{% else %}&nbsp;{% endif %}</span></div>
+    <span class="sticky-price" id="stickyPrice">{{ product.price|price }}</span>
+    <button type="button" class="btn-primary-n btn-sm" id="stickyBtn" data-needs-size="{% if sizes %}1{% else %}0{% endif %}" tabindex="-1">{% if sizes %}Choisir ma taille{% else %}Ajouter au panier{% endif %}</button>
+  </div>
+</div>
+{% endif %}
+{% endwith %}
+{% endblock %}

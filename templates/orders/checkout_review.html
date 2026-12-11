@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load core_extras %}
+{% block title %}Vérification — Commande — {{ site_name }}{% endblock %}
+{% block meta_description %}Dernière étape : vérifiez votre commande avant de la valider.{% endblock %}
+{% block content %}
+{% include "_page_header.html" with title="Commande" crumb="Vérification" crumb_parent="Panier" crumb_parent_url="/panier/" %}
+<section class="checkout-page container-x">
+  {% include "orders/_checkout_stepper.html" %}
+  <div class="checkout-layout">
+    <div class="checkout-main review">
+      <h2 class="checkout-title">Vérifiez votre commande</h2>
+
+      <section class="review-block" aria-labelledby="rvContact">
+        <header><h3 id="rvContact">Coordonnées</h3><a href="{% url 'orders:checkout_information' %}" class="review-edit">Modifier<span class="visually-hidden"> les coordonnées</span></a></header>
+        <p>{{ information.first_name }} {{ information.last_name }}<br>{{ information.email }}<br>{{ information.phone }}</p>
+      </section>
+
+      <section class="review-block" aria-labelledby="rvDelivery">
+        <header><h3 id="rvDelivery">Livraison</h3><a href="{% url 'orders:checkout_delivery' %}" class="review-edit">Modifier<span class="visually-hidden"> la livraison</span></a></header>
+        <p>{{ delivery.street }}<br>{{ delivery.postal_code }} {{ delivery.city }}<br>{{ delivery_wilaya_display }}</p>
+        <p class="review-method"><i class='bx bxs-truck' aria-hidden="true"></i>{{ delivery_method_display }}{% if summary.shipping_known %} · {% if summary.shipping_cost == 0 %}Offerte{% else %}{{ summary.shipping_cost|price }}{% endif %}{% endif %}</p>
+      </section>
+
+      <section class="review-block" aria-labelledby="rvPayment">
+        <header><h3 id="rvPayment">Paiement</h3><a href="{% url 'orders:checkout_payment' %}" class="review-edit">Modifier<span class="visually-hidden"> le paiement</span></a></header>
+        <p>{{ payment_method_display }}</p>
+        {% if installment_plan %}<p class="review-method">Paiement échelonné : {{ installment_plan.term_months }} mois</p>{% endif %}
+        {% if protection_tier %}<p class="review-method">Protection NAYRA : {{ protection_tier }} ({{ protection_tier.price|price }})</p>{% endif %}
+      </section>
+
+      <section class="review-block" aria-labelledby="rvItems">
+        <header><h3 id="rvItems">Votre sélection</h3><a href="{% url 'cart:cart_detail' %}" class="review-edit">Modifier<span class="visually-hidden"> le panier</span></a></header>
+        <ul class="review-items">
+          {% for item in cart.items.all %}
+          {% with image=item.product.images.all|first %}
+          <li class="review-item">
+            <span class="summary-line-media">{% if image %}<img src="{{ image.image.url }}" alt="" width="56" height="75" loading="lazy" {% img_attrs image.image "56px" %}>{% endif %}</span>
+            <span class="review-item-body">
+              <span class="summary-line-name">{{ item.product.name }}</span>
+              <span class="summary-line-meta">{% if item.selected_color %}{{ item.selected_color }}{% endif %}{% if item.selected_size %} · {{ item.selected_size }}{% endif %}{% for option in item.selected_options %} · {{ option.option_group }}&nbsp;: {{ option.option }}{% endfor %}</span>
+              <span class="summary-line-meta">{{ item.unit_price|price }} × {{ item.quantity }}</span>
+            </span>
+            <span class="summary-line-total">{{ item.line_total|price }}</span>
+          </li>
+          {% endwith %}
+          {% endfor %}
+        </ul>
+      </section>
+
+      <form method="post" action="{% url 'orders:checkout_review' %}" id="placeOrderForm" class="checkout-actions" data-lock-form>
+        {% csrf_token %}
+        <a href="{% url 'orders:checkout_payment' %}" class="btn-line">Retour</a>
+        <button type="submit" class="btn-primary-n btn-lg" data-lock><i class='bx bx-lock-alt' aria-hidden="true"></i>Valider la commande</button>
+      </form>
+    </div>
+    {% include "orders/_checkout_summary.html" with place_order=True %}
+  </div>
+</section>
+{% endblock %}

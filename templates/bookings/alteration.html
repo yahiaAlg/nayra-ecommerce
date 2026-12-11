@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load core_extras %}
+{% block title %}Réserver une retouche — {{ site_name }}{% endblock %}
+{% block meta_description %}Réservez une retouche en magasin : ourlet, ajustement de taille ou retouche complète.{% endblock %}
+{% block content %}
+{% include "_page_header.html" with title="Réserver une retouche" crumb="Retouches" lead="Choisissez une formule, la pièce, le magasin et un créneau." %}
+<section class="svc-page container-x">
+  <form method="post" action="{% url 'bookings:alteration' %}" class="checkout-form svc-form" novalidate data-lock-form>
+    {% csrf_token %}
+    {% for error in form.non_field_errors %}<p class="form-error" role="alert">{{ error }}</p>{% endfor %}
+    <h2 class="checkout-title">1. La formule</h2>
+    <fieldset class="svc-types">
+      <legend class="visually-hidden">Formule de retouche</legend>
+      {% for tier in tiers %}
+      <label class="svc-type{% if form.alteration_tier.value|stringformat:'s' == tier.pk|stringformat:'s' %} active{% endif %}">
+        <input type="radio" name="alteration_tier" value="{{ tier.pk }}"{% if form.alteration_tier.value|stringformat:'s' == tier.pk|stringformat:'s' %} checked{% endif %}>
+        <i class='bx {{ tier.icon }}' aria-hidden="true"></i>
+        <span class="svc-type-name">{{ tier.get_name_display }}</span>
+        <span class="svc-type-price">{{ tier.price|price }}</span>
+        {% if tier.description %}<span class="svc-type-desc">{{ tier.description }}</span>{% endif %}
+      </label>
+      {% empty %}<p class="form-help">Aucune formule n'est proposée pour le moment.</p>{% endfor %}
+    </fieldset>
+    {% for error in form.alteration_tier.errors %}<p class="form-error" role="alert">{{ error }}</p>{% endfor %}
+
+    <h2 class="checkout-title">2. La pièce</h2>
+    {% if wardrobe_entries %}{% include "_form_field.html" with field=form.wardrobe_entry %}{% endif %}
+    {% include "_form_field.html" with field=form.product %}
+
+    <h2 class="checkout-title">3. Le rendez-vous</h2>
+    {% include "_form_field.html" with field=form.store %}
+    <div class="form-row">{% include "_form_field.html" with field=form.date %}{% include "_form_field.html" with field=form.time_slot %}</div>
+
+    <h2 class="checkout-title">4. Vos coordonnées</h2>
+    <div class="form-row">{% include "_form_field.html" with field=form.contact_first_name %}{% include "_form_field.html" with field=form.contact_last_name %}</div>
+    {% include "_form_field.html" with field=form.contact_email %}
+    {% include "_form_field.html" with field=form.contact_phone %}
+    <div class="checkout-actions"><span></span><button type="submit" class="btn-primary-n btn-lg" data-lock>Envoyer ma demande</button></div>
+  </form>
+  {% include "bookings/_booking_header.html" with kind="alteration" %}
+</section>
+{% endblock %}

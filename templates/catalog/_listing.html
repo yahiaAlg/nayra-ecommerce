@@ -1,0 +1,36 @@
+{% load core_extras %}
+{% comment %}
+  Corps commun de « Boutique » et « Accessoires » : barre d'outils, grille ou état vide.
+  Paramètres : `kind`, `noun` / `noun_plural` (« pièce »), `products`, `result_count`, `is_filtered`, `form`.
+{% endcomment %}
+<div class="catalog-layout container-x">
+  <aside class="catalog-aside">{% include "catalog/_filter_sidebar.html" %}</aside>
+  <section class="catalog-main" aria-label="Résultats">
+    <div class="catalog-toolbar">
+      <p class="catalog-count" aria-live="polite"><strong>{{ result_count }}</strong>&nbsp;{% if result_count == 1 %}{{ noun }}{% else %}{{ noun_plural }}{% endif %}</p>
+      <button type="button" class="btn-outline btn-sm filter-open" data-filter-open aria-controls="filterSidebar"><i class='bx bx-filter-alt' aria-hidden="true"></i>Filtres</button>
+      <div class="catalog-sort">
+        <label for="sortSelect" class="form-label">Trier par</label>
+        <select id="sortSelect" name="sort" form="filterSidebar" class="form-select">
+          {% for value, label in form.fields.sort.choices %}<option value="{{ value }}"{% if form.sort.value == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+    {% if products %}
+    <div class="product-grid">{% for product in products %}{% include "catalog/_product_card.html" %}{% endfor %}</div>
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-arch"><i class='bx bx-search-alt' aria-hidden="true"></i></div>
+      {% if is_filtered %}
+      <h3>Aucun article ne correspond à vos critères</h3>
+      <p>Essayez d'élargir votre recherche ou de retirer un filtre.</p>
+      <a href="{{ request.path }}" class="btn-primary-n">Réinitialiser les filtres</a>
+      {% else %}
+      <h3>La collection arrive bientôt</h3>
+      <p>Aucun article n'est encore en ligne dans cette section.</p>
+      <a href="{% url 'content:home' %}" class="btn-primary-n">Retour à l'accueil</a>
+      {% endif %}
+    </div>
+    {% endif %}
+  </section>
+</div>

@@ -1,0 +1,10 @@
+{% comment %}Contexte commun aux formulaires de réservation : colonne info sombre (design system 5.23). Paramètre : `kind` (fitting|alteration).{% endcomment %}
+<aside class="svc-info" aria-label="Bon à savoir">
+  <h2>{% if kind == 'fitting' %}Essayez avant de choisir{% else %}Une pièce qui vous va vraiment{% endif %}</h2>
+  <ul>
+    <li><i class='bx bx-calendar-check' aria-hidden="true"></i>Rendez-vous dès demain, matin ou après-midi.</li>
+    <li><i class='bx bx-store-alt' aria-hidden="true"></i>Le magasin confirme votre demande par e-mail.</li>
+    <li><i class='bx bx-envelope' aria-hidden="true"></i>Vous recevez un récapitulatif dès l'envoi.</li>
+  </ul>
+  <p><a href="{% url 'stores:store_list' %}">Voir nos magasins</a></p>
+</aside>

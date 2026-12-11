@@ -1,0 +1,8 @@
+{% extends "admin/index.html" %}
+
+{% block content %}
+{% if can_see_statistics %}
+<p><a href="{% url 'statistiques' %}" class="button default">&#128202; Statistiques</a></p>
+{% endif %}
+{{ block.super }}
+{% endblock %}

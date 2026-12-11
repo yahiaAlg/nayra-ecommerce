@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% load core_extras %}
+{% block title %}À propos — {{ site_name }}{% endblock %}
+{% block meta_description %}{{ about.hero_subtitle|truncatewords:28 }}{% endblock %}
+{% block gsap_scripts %}
+  {# GSAP seulement sur les gabarits éditoriaux (design system, section 7) #}
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="container-x hero-inner">
+    <div class="hero-copy">
+      <div class="eyebrow">{{ about.hero_eyebrow }}</div>
+      <h1 class="display-title">
+        <span class="split-line"><span>{{ about.hero_title_line1 }}</span></span>
+        <span class="split-line"><span class="line-italic">{{ about.hero_title_line2 }}</span></span>
+      </h1>
+      <p class="body-l hero-sub" data-reveal>{{ about.hero_subtitle }}</p>
+      <div class="hero-cta" data-reveal>
+        <a href="{% url 'catalog:shop' %}" class="btn-primary-n btn-lg"><i class='bx bx-store' aria-hidden="true"></i>Découvrir la boutique</a>
+        <a href="{% url 'stores:store_list' %}" class="btn-outline btn-lg"><i class='bx bx-map' aria-hidden="true"></i>Nos magasins</a>
+      </div>
+    </div>
+    <div class="hero-portrait" data-reveal-arch>
+      {% include "content/_home_image.html" with image=about.hero_image fallback=hero_image alt=hero_piece.name|default:"" eager=True sizes="(max-width: 860px) 100vw, 50vw" %}
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container-x split-layout">
+    <div class="split-text" data-reveal>
+      <div class="eyebrow">{{ about.mission_eyebrow }}</div>
+      <h2 class="section-title">{{ about.mission_title }}</h2>
+      <p class="body-l about-para">{{ about.mission_paragraph_1 }}</p>
+      <p class="body-l about-para">{{ about.mission_paragraph_2 }}</p>
+      <p class="body-l">{{ about.mission_paragraph_3 }}</p>
+    </div>
+    <div class="split-visual" data-reveal>
+      {% include "content/_home_image.html" with image=about.mission_image fallback=hero_image alt=hero_piece.name|default:"" %}
+    </div>
+  </div>
+</section>
+
+<section class="section surface-prune">
+  <div class="container-x">
+    <div class="about-head" data-reveal>
+      <div class="eyebrow">{{ about.stats_eyebrow }}</div>
+      <h2 class="section-title">{{ about.stats_title }}</h2>
+    </div>
+    <ul class="about-stats" data-reveal>
+      <li><strong>{{ piece_count }}</strong><span>Pièces au catalogue</span></li>
+      <li><strong>{{ store_count }}</strong><span>Magasin{{ store_count|pluralize }} en Algérie</span></li>
+      <li><strong>{{ about.clients_stat_value }}</strong><span>{{ about.clients_stat_label }}</span></li>
+      <li><strong>{{ about.quality_stat_value }}</strong><span>{{ about.quality_stat_label }}</span></li>
+    </ul>
+  </div>
+</section>
+
+{% with values=about.values.all %}
+{% if values %}
+<section class="section">
+  <div class="container-x">
+    <div class="about-head" data-reveal>
+      <div class="eyebrow">{{ about.values_eyebrow }}</div>
+      <h2 class="section-title">{{ about.values_title }}</h2>
+    </div>
+    <ul class="values-grid">
+      {% for value in values %}
+      <li class="value-card" data-reveal><i class='bx {{ value.icon }}' aria-hidden="true"></i><h3>{{ value.title }}</h3><p>{{ value.body }}</p></li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+{% endif %}
+{% endwith %}
+
+{% with events=about.timeline_events.all %}
+{% if events %}
+<section class="section surface-poudre">
+  <div class="container-x">
+    <div class="about-head" data-reveal>
+      <div class="eyebrow">{{ about.timeline_eyebrow }}</div>
+      <h2 class="section-title">{{ about.timeline_title }}</h2>
+    </div>
+    <ol class="journey">
+      {% for event in events %}
+      <li class="journey-item" data-reveal><p class="journey-year">{{ event.year }}</p><h3>{{ event.title }}</h3><p>{{ event.body }}</p></li>
+      {% endfor %}
+    </ol>
+  </div>
+</section>
+{% endif %}
+{% endwith %}
+
+{% with members=about.team_members.all %}
+{% if members %}
+<section class="section">
+  <div class="container-x">
+    <div class="about-head" data-reveal>
+      <div class="eyebrow">{{ about.team_eyebrow }}</div>
+      <h2 class="section-title">{{ about.team_title }}</h2>
+    </div>
+    <ul class="team-grid">
+      {% for member in members %}
+      <li class="team-card" data-reveal>
+        <span class="team-avatar">{% if member.photo %}<img src="{{ member.photo.url }}" alt="{{ member.name }}" loading="lazy" width="160" height="160" {% img_attrs member.photo "160px" %}>{% else %}<span aria-hidden="true">{{ member.name|slice:":1" }}</span>{% endif %}</span>
+        <h3>{{ member.name }}</h3>
+        <p>{{ member.role }}</p>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+{% endif %}
+{% endwith %}
+
+<section class="section surface-prune">
+  <div class="container-x">
+    <div class="cta-block" data-reveal>
+      <div class="eyebrow">{{ about.cta_eyebrow }}</div>
+      <h2 class="section-title">{{ about.cta_title }}</h2>
+      <p class="body-l">{{ about.cta_body }}</p>
+      <div class="cta-actions">
+        <a href="{% url 'bookings:fitting' %}" class="btn-primary-n btn-lg"><i class='bx bx-user-check' aria-hidden="true"></i>Réserver un essayage</a>
+        <a href="{% url 'catalog:shop' %}" class="btn-ghost btn-lg"><i class='bx bx-store' aria-hidden="true"></i>Découvrir la boutique</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

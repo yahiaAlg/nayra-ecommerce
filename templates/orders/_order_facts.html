@@ -1,0 +1,13 @@
+{% comment %}Adresse, livraison, paiement. Paramètre : `order`.{% endcomment %}
+<div class="order-facts">
+  <section class="review-block"><header><h3>Livraison</h3></header>
+    <p>{{ order.contact_first_name }} {{ order.contact_last_name }}<br>{{ order.delivery_street }}<br>{{ order.delivery_postal_code }} {{ order.delivery_city }}<br>{{ order.get_delivery_wilaya_display }}</p>
+    <p class="review-method"><i class='bx bxs-truck' aria-hidden="true"></i>{{ order.get_delivery_method_display }}</p>
+  </section>
+  <section class="review-block"><header><h3>Paiement</h3></header>
+    <p>{{ order.get_payment_method_display }}</p>
+    <p class="review-method">{% include "orders/_payment_chip.html" %}</p>
+    {% if order.installment_plan %}<p class="review-method">Paiement échelonné : {{ order.installment_plan.term_months }} mois</p>{% endif %}
+    {% if order.protection_tier %}<p class="review-method">Protection NAYRA : {{ order.protection_tier }}</p>{% endif %}
+  </section>
+</div>

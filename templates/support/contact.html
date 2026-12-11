@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Contact — {{ site_name }}{% endblock %}
+{% block meta_description %}Écrivez à {{ site_name }} : ventes, support, presse ou partenariats.{% endblock %}
+{% block content %}
+{% include "_page_header.html" with title="Nous contacter" crumb="Contact" lead="Une question, une demande ? Choisissez le service concerné, nous vous répondons." %}
+<section class="svc-page container-x">
+  <div class="contact-form">
+    <nav class="dept-tabs" aria-label="Service à contacter">
+      {% for value, label in departments %}
+      <a class="dept-tab{% if value == active_department %} active{% endif %}" href="{% url 'support:contact' %}?service={{ value }}" data-dept="{{ value }}"{% if value == active_department %} aria-current="true"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+    <form method="post" action="{% url 'support:contact' %}" class="checkout-form" novalidate data-lock-form>
+      {% csrf_token %}
+      {{ form.department }}
+      {% for error in form.non_field_errors %}<p class="form-error" role="alert">{{ error }}</p>{% endfor %}
+      {% for error in form.department.errors %}<p class="form-error" role="alert">{{ error }}</p>{% endfor %}
+      {% include "_form_field.html" with field=form.name %}
+      {% include "_form_field.html" with field=form.email %}
+      {% include "_form_field.html" with field=form.subject %}
+      {% include "_form_field.html" with field=form.message %}
+      <p class="form-help">En envoyant ce message, vous acceptez que {{ site_name }} vous réponde par e-mail. Voir notre <a href="{% url 'content:privacy' %}">politique de confidentialité</a>.</p>
+      <div class="checkout-actions"><span></span><button type="submit" class="btn-primary-n btn-lg" data-lock><i class='bx bx-send' aria-hidden="true"></i>Envoyer le message</button></div>
+    </form>
+  </div>
+
+  <aside class="svc-info contact-info" aria-label="Nos coordonnées">
+    <h2>Nous écrire ou nous appeler</h2>
+    <ul>
+      <li><i class='bx bx-envelope' aria-hidden="true"></i><span>Ventes&nbsp;: <a href="mailto:{{ support.email_sales }}">{{ support.email_sales }}</a></span></li>
+      <li><i class='bx bx-support' aria-hidden="true"></i><span>Support&nbsp;: <a href="mailto:{{ support.email_support }}">{{ support.email_support }}</a></span></li>
+      <li><i class='bx bx-phone' aria-hidden="true"></i><span>{{ company.phone }}</span></li>
+      <li><i class='bx bx-time' aria-hidden="true"></i><span>{{ support.hours_text }}</span></li>
+      <li><i class='bx bx-message-rounded-check' aria-hidden="true"></i><span>{{ support.email_response_note }}</span></li>
+    </ul>
+    <h3>Notre adresse</h3>
+    <ul>
+      <li><i class='bx bx-buildings' aria-hidden="true"></i><span>{{ company.legal_name }}<br>{{ company.street }}<br>{{ company.postal_code }} {{ company.city }}, {{ company.get_wilaya_display }}</span></li>
+    </ul>
+    <p><a href="{% url 'content:support' %}">Consulter le centre d'aide</a> &middot; <a href="{% url 'stores:store_list' %}">Voir nos magasins</a></p>
+  </aside>
+</section>
+{% endblock %}

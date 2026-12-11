@@ -1,0 +1,19 @@
+{% extends "emails/base_email.html" %}
+{% load core_extras %}
+
+{% block eyebrow_text %}Demande de retour{% endblock %}
+
+{% block content %}
+{% include "emails/_title.html" with text="Bonjour "|add:return_request.contact_first_name|add:"," %}
+<p style="margin:0 0 20px;font-size:14px;line-height:1.7;color:#43343C;">
+  Nous avons bien reçu votre demande de retour <strong>{{ return_request.reference }}</strong> pour la commande <strong>{{ order.reference }}</strong>.
+  Nous l'examinons et revenons vers vous par e-mail : vous n'avez rien à renvoyer avant notre réponse.
+</p>
+{% include "emails/_return_lines.html" with items=items %}
+{% include "emails/_info_row.html" with label="Motif" value=return_request.get_reason_display %}
+{% include "emails/_info_row.html" with label="Remboursement estimé" value=return_request.estimated_refund|money %}
+<p style="margin:12px 0 0;font-size:12px;line-height:1.7;color:#6F6168;">
+  Estimation : le montant définitif est confirmé à la réception de l'article.
+</p>
+{% include "emails/_button.html" with url=return_url label="Suivre mon retour" %}
+{% endblock %}

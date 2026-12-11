@@ -1,0 +1,14 @@
+{% extends "emails/base_email.html" %}
+
+{% block eyebrow_text %}Message reçu{% endblock %}
+
+{% block content %}
+{% include "emails/_title.html" with text="Merci, "|add:message.name|add:"." %}
+<p style="margin:0 0 24px;font-size:14px;line-height:1.7;color:#43343C;">
+  Nous avons bien reçu votre message pour l'équipe <strong>{{ message.get_department_display }}</strong> et vous répondrons dans les meilleurs délais.
+</p>
+<div style="padding:18px 20px;background-color:#FAF6F3;">
+  {% if message.subject %}<p style="margin:0 0 8px;font-size:13px;font-weight:700;">{{ message.subject }}</p>{% endif %}
+  <p style="margin:0;font-size:13px;line-height:1.7;color:#43343C;white-space:pre-wrap;">{{ message.message }}</p>
+</div>
+{% endblock %}

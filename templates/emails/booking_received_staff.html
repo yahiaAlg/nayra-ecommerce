@@ -1,0 +1,27 @@
+{% extends "emails/base_email.html" %}
+{% load core_extras %}
+
+{% block eyebrow_text %}{% if booking_type == "fitting" %}Nouvel essayage{% else %}Nouvelle retouche{% endif %}{% endblock %}
+
+{% block content %}
+{% include "emails/_title.html" with text=booking_label|add:" — "|add:booking.store.name %}
+<p style="margin:0 0 20px;font-size:13px;color:#6F6168;">Une demande est à traiter dans la file du magasin.</p>
+
+{% include "emails/_info_row.html" with label="Cliente" value=first_name|add:" "|add:last_name %}
+{% include "emails/_info_row.html" with label="E-mail" value=email %}
+{% include "emails/_info_row.html" with label="Téléphone" value=phone %}
+{% include "emails/_info_row.html" with label="Date" value=booking.date|date:"l j F Y" %}
+{% include "emails/_info_row.html" with label="Créneau" value=booking.get_time_slot_display %}
+{% include "emails/_info_row.html" with label="Pièce" value=booking.product.name %}
+{% if booking_type == "fitting" %}
+{% include "emails/_info_row.html" with label="Taille habituelle" value=booking.usual_size %}
+{% else %}
+{% include "emails/_tier_row.html" with tier=booking.alteration_tier %}
+{% if booking.wardrobe_entry %}{% include "emails/_info_row.html" with label="Pièce de la garde-robe" value=booking.wardrobe_entry.piece_code %}{% endif %}
+{% endif %}
+
+<p style="margin:20px 0 0;font-size:13px;line-height:1.7;color:#43343C;">
+  Confirmez, annulez ou terminez cette demande depuis le bouton ci-dessous, ou depuis la file du magasin sur le site.
+</p>
+{% include "emails/_button.html" with url=admin_booking_url label="Ouvrir la réservation" %}
+{% endblock %}

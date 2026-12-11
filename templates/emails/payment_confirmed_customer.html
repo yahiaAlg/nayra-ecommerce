@@ -1,0 +1,24 @@
+{% extends "emails/base_email.html" %}
+{% load core_extras %}
+
+{% block eyebrow_text %}Paiement confirmé{% endblock %}
+
+{% block content %}
+{% include "emails/_title.html" with text="Paiement confirmé." %}
+<p style="margin:0 0 20px;font-size:14px;line-height:1.7;color:#43343C;">
+  {% if order.payment_method == "baridimob" %}
+  {{ order.contact_first_name }}, nous avons rapproché votre virement pour la commande <strong>{{ order.reference }}</strong> de notre compte.
+  {% else %}
+  {{ order.contact_first_name }}, votre paiement par carte pour la commande <strong>{{ order.reference }}</strong> a bien abouti.
+  {% endif %}
+  Votre commande entre en préparation : aucun autre paiement n'est nécessaire.
+</p>
+
+{% include "emails/_info_row.html" with label="Commande" value=order.reference %}
+{% include "emails/_info_row.html" with label="Montant réglé" value=order.total|money %}
+{% include "emails/_info_row.html" with label="Paiement" value=order.get_payment_state_display %}
+{% include "emails/_info_row.html" with label="Statut de la commande" value=order.get_status_display %}
+
+{% include "emails/_button.html" with url=track_url label="Suivre ma commande" %}
+<p style="margin:0;font-size:12px;line-height:1.7;color:#6F6168;">Conservez cet e-mail : il vaut reçu de paiement.</p>
+{% endblock %}

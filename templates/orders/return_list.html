@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load core_extras %}
+{% block title %}Mes retours — {{ site_name }}{% endblock %}
+{% block meta_description %}Retrouvez et suivez vos demandes de retour.{% endblock %}
+{% block content %}
+{% include "_page_header.html" with title="Mes retours" crumb="Mes retours" crumb_parent="Mon compte" crumb_parent_url="/compte/" %}
+<section class="orders-page container-x">
+  <nav class="order-filters" aria-label="Filtrer par statut">
+    {% for value, label in status_filters %}<a href="{% url 'orders:return_list' %}{% if value != 'all' %}?status={{ value }}{% endif %}" class="order-filter{% if selected_status == value %} active{% endif %}"{% if selected_status == value %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
+  </nav>
+  {% if returns %}
+  <ul class="order-cards">
+    {% for return_request in returns %}
+    {% include "orders/_return_card.html" %}
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-arch"><i class='bx bx-revision' aria-hidden="true"></i></div>
+    <h3>{% if returns_count %}Aucun retour dans cette catégorie{% else %}Vous n'avez pas de demande de retour{% endif %}</h3>
+    <p>{% if returns_count %}Essayez un autre filtre.{% else %}Un retour se demande depuis une commande livrée, dans le délai prévu.{% endif %}</p>
+    <a href="{% if returns_count %}{% url 'orders:return_list' %}{% else %}{% url 'orders:order_list' %}{% endif %}" class="btn-primary-n">{% if returns_count %}Voir tous les retours{% else %}Voir mes commandes{% endif %}</a>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

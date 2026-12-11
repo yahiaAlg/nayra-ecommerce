@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load core_extras %}
+{% block title %}{{ story.title }} — Journal — {{ site_name }}{% endblock %}
+{% block meta_description %}{{ story.excerpt|default:story.title }}{% endblock %}
+{% block content %}
+{% url 'content:story_list' as journal_url %}
+{% include "_page_header.html" with title=story.title crumb=story.title crumb_parent="Journal" crumb_parent_url=journal_url %}
+<article class="story-page container-x">
+  <div class="story-article">
+    {% if story.cover_image %}<div class="story-cover"><img src="{{ story.cover_image.url }}" alt="{{ story.title }}" fetchpriority="high" width="1200" height="800" {% img_attrs story.cover_image "(max-width: 860px) 100vw, 800px" %}></div>{% endif %}
+    <p class="story-date"><i class='bx bx-calendar' aria-hidden="true"></i>{{ story.published_at|date:"j F Y" }}</p>
+    {% if story.excerpt %}<p class="body-l story-lead">{{ story.excerpt }}</p>{% endif %}
+    <div class="story-body">{{ story.body|linebreaks }}</div>
+    <p class="story-back"><a href="{{ journal_url }}" class="btn-line"><i class='bx bx-left-arrow-alt' aria-hidden="true"></i> Retour au Journal</a></p>
+  </div>
+</article>
+{% endblock %}

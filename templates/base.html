@@ -1,0 +1,203 @@
+{% load static core_extras %}<!doctype html>
+<html lang="fr" class="no-js">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>document.documentElement.className = 'js';</script>
+  <title>{% block title %}{{ site_name }}{% if site_tagline %} — {{ site_tagline }}{% endif %}{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}{{ site_tagline }}{% endblock %}" />
+  <meta name="theme-color" content="#22121B" />
+  <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;0,6..96,600;1,6..96,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="{% static 'css/theme.css' %}" />
+  <link rel="stylesheet" href="{% static 'css/pages.css' %}" />
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <a href="#contenu" class="skip-link">Aller au contenu</a>
+
+  <div class="announcement">Livraison dans {{ active_wilaya_count }}&nbsp;wilayas &middot; Paiement à la livraison disponible</div>
+
+  <header class="nav" id="siteNav">
+    <a href="{% url 'content:home' %}" class="nav-logo" aria-label="{{ site_name }} — Accueil"><span class="dot"></span>{{ site_name }}</a>
+
+    <nav class="nav-links" aria-label="Navigation principale">
+      <div class="nav-mega-wrap">
+        <a href="{% url 'catalog:shop' %}" class="nav-link {% if nav_active == 'shop' %}active{% endif %}">Boutique <i class='bx bx-chevron-down' aria-hidden="true"></i></a>
+        <div class="nav-mega">
+          <div>
+            <h6>Par catégorie</h6>
+            <ul>
+              {% for cat in mega_menu_categories %}
+              <li><a href="{% url 'catalog:shop' %}?category={{ cat.slug }}">{{ cat.name }}</a></li>
+              {% endfor %}
+              <li><a href="{% url 'catalog:shop' %}">Tout voir</a></li>
+            </ul>
+          </div>
+          <div>
+            <h6>À la une</h6>
+            <ul>
+              {% for product in mega_menu_featured_products %}
+              <li><a href="{% url 'catalog:product_detail' slug=product.slug %}">{{ product.name }}</a></li>
+              {% endfor %}
+              <li><a href="{% url 'catalog:look_builder' %}">Composer ma tenue</a></li>
+              <li><a href="{% url 'catalog:compare' %}">Comparer</a></li>
+            </ul>
+          </div>
+          {% with art=mega_menu_featured_products.0 %}
+          <div class="nav-mega-art" aria-hidden="true">
+            {% if art %}{% with image=art.images.first %}{% if image %}<img src="{{ image.image.url }}" alt="" loading="lazy" width="220" height="293" {% img_attrs image.image "220px" %} />{% endif %}{% endwith %}{% endif %}
+          </div>
+          {% endwith %}
+        </div>
+      </div>
+      <a href="{% url 'catalog:accessories' %}" class="{% if nav_active == 'accessories' %}active{% endif %}">Accessoires</a>
+      <a href="{% url 'catalog:look_builder' %}" class="{% if nav_active == 'look_builder' %}active{% endif %}">Composer ma tenue</a>
+      <a href="{% url 'stores:store_list' %}" class="{% if nav_active == 'stores' %}active{% endif %}">Magasins</a>
+      <a href="{% url 'content:support' %}" class="{% if nav_active == 'support' %}active{% endif %}">Aide</a>
+    </nav>
+
+    <div class="nav-right">
+      <a href="{% url 'catalog:search' %}" class="icon-link" aria-label="Rechercher"><i class='bx bx-search' aria-hidden="true"></i></a>
+      {% if user.is_authenticated %}
+      <div class="nav-account">
+        <a href="{% url 'accounts:account' %}" class="icon-link" aria-label="Mon compte" aria-haspopup="true"><i class='bx bx-user' aria-hidden="true"></i><span class="nav-account-name">{{ user.first_name|default:"Mon compte" }}</span></a>
+        <div class="nav-account-menu">
+          <div class="nav-account-head">Connectée en tant que<strong>{{ user.email|default:user.get_username }}</strong></div>
+          <a href="{% url 'accounts:account' %}"><i class='bx bx-user' aria-hidden="true"></i>Mon compte</a>
+          <a href="{% url 'orders:order_list' %}"><i class='bx bx-package' aria-hidden="true"></i>Mes commandes</a>
+          <a href="{% url 'accounts:account' %}#garde-robe"><i class='bx bx-closet' aria-hidden="true"></i>Ma garde-robe</a>
+          {% if user.is_staff %}<a href="/admin/"><i class='bx bx-cog' aria-hidden="true"></i>Administration</a>{% endif %}
+          <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button type="submit"><i class='bx bx-log-out' aria-hidden="true"></i>Se déconnecter</button></form>
+        </div>
+      </div>
+      {% else %}
+      <a href="{% url 'accounts:login' %}" class="icon-link nav-signin" aria-label="Se connecter"><i class='bx bx-user' aria-hidden="true"></i><span>Connexion</span></a>
+      {% endif %}
+      <a href="{% url 'catalog:favorites' %}" class="icon-link hide-mobile" aria-label="Favoris"><i class='bx bx-heart' aria-hidden="true"></i><span class="badge" data-badge="favorites"{% if not header_favorites_count %} hidden{% endif %}>{{ header_favorites_count }}</span></a>
+      <a href="{% url 'catalog:compare' %}" class="icon-link hide-mobile" aria-label="Comparer"><i class='bx bx-git-compare' aria-hidden="true"></i><span class="badge" data-badge="compare"{% if not header_compare_count %} hidden{% endif %}>{{ header_compare_count }}</span></a>
+      <a href="{% url 'cart:cart_detail' %}" class="icon-link" aria-label="Panier"><i class='bx bx-shopping-bag' aria-hidden="true"></i><span class="badge" data-badge="cart"{% if not header_cart_count %} hidden{% endif %}>{{ header_cart_count }}</span></a>
+      <button class="nav-burger" id="navBurger" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="mobileMenu"><span></span><span></span><span></span></button>
+    </div>
+  </header>
+
+  <div class="mobile-menu" id="mobileMenu">
+    <details>
+      <summary>Boutique <i class='bx bx-chevron-down' aria-hidden="true"></i></summary>
+      <div class="mm-sub">
+        {% for cat in mega_menu_categories %}<a href="{% url 'catalog:shop' %}?category={{ cat.slug }}">{{ cat.name }}</a>{% endfor %}
+        <a href="{% url 'catalog:shop' %}">Tout voir</a>
+      </div>
+    </details>
+    <a href="{% url 'catalog:accessories' %}">Accessoires</a>
+    <a href="{% url 'catalog:look_builder' %}">Composer ma tenue</a>
+    <a href="{% url 'catalog:compare' %}">Comparer</a>
+    <a href="{% url 'stores:store_list' %}">Magasins</a>
+    <a href="{% url 'bookings:fitting' %}">Réserver un essayage</a>
+    <a href="{% url 'bookings:alteration' %}">Réserver une retouche</a>
+    <a href="{% url 'programs:installment' %}">Paiement échelonné</a>
+    <a href="{% url 'content:story_list' %}">Journal</a>
+    <a href="{% url 'content:support' %}">Aide</a>
+    <a href="{% url 'support:contact' %}">Contact</a>
+    {% if user.is_authenticated %}
+    <a href="{% url 'accounts:account' %}">Mon compte</a>
+    <a href="{% url 'orders:order_list' %}">Mes commandes</a>
+    <form method="post" action="{% url 'accounts:logout' %}" class="mm-logout">{% csrf_token %}<button type="submit">Se déconnecter</button></form>
+    {% else %}
+    <a href="{% url 'accounts:login' %}">Connexion</a>
+    <a href="{% url 'accounts:register' %}">Créer un compte</a>
+    {% endif %}
+    <div class="mm-foot">
+      <a href="{% url 'cart:cart_detail' %}" class="mm-tile mm-tile-primary"><span class="mm-ico"><i class='bx bx-shopping-bag' aria-hidden="true"></i>{% if header_cart_count %}<span class="mm-badge">{{ header_cart_count }}</span>{% endif %}</span><span>Panier</span></a>
+      <a href="{% url 'catalog:favorites' %}" class="mm-tile"><span class="mm-ico"><i class='bx bx-heart' aria-hidden="true"></i>{% if header_favorites_count %}<span class="mm-badge">{{ header_favorites_count }}</span>{% endif %}</span><span>Favoris</span></a>
+      <a href="{% url 'catalog:compare' %}" class="mm-tile"><span class="mm-ico"><i class='bx bx-git-compare' aria-hidden="true"></i>{% if header_compare_count %}<span class="mm-badge">{{ header_compare_count }}</span>{% endif %}</span><span>Comparer</span></a>
+    </div>
+  </div>
+
+  <div class="toast-container" aria-live="polite">
+    {% for message in messages %}
+    <div class="toast {% if message.tags == 'success' %}success{% elif message.tags == 'error' %}error{% endif %}" {% if message.tags == 'error' %}data-sticky="1"{% endif %}>
+      <i class="bx {% if message.tags == 'success' %}bx-check-circle{% elif message.tags == 'error' %}bx-x-circle{% else %}bx-check{% endif %}" aria-hidden="true"></i>
+      <span>{{ message }}</span>
+    </div>
+    {% endfor %}
+  </div>
+
+  <main id="contenu">{% block content %}{% endblock %}</main>
+
+  <footer class="footer">
+    <div class="container-x">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <a href="{% url 'content:home' %}" class="nav-logo"><span class="dot"></span>{{ site_name }}</a>
+          <p>{{ site_tagline }}</p>
+          <div class="footer-social">
+            {% if company.instagram_url %}<a href="{{ company.instagram_url }}" aria-label="Instagram" rel="noopener" target="_blank"><i class='bx bxl-instagram' aria-hidden="true"></i></a>{% endif %}
+            {% if company.facebook_url %}<a href="{{ company.facebook_url }}" aria-label="Facebook" rel="noopener" target="_blank"><i class='bx bxl-facebook' aria-hidden="true"></i></a>{% endif %}
+            {% if company.youtube_url %}<a href="{{ company.youtube_url }}" aria-label="YouTube" rel="noopener" target="_blank"><i class='bx bxl-youtube' aria-hidden="true"></i></a>{% endif %}
+            {% if company.twitter_url %}<a href="{{ company.twitter_url }}" aria-label="X" rel="noopener" target="_blank"><i class='bx bxl-twitter' aria-hidden="true"></i></a>{% endif %}
+          </div>
+        </div>
+        <div class="footer-col">
+          <h5>Boutique</h5>
+          <ul>
+            <li><a href="{% url 'catalog:shop' %}">Tous les vêtements</a></li>
+            <li><a href="{% url 'catalog:accessories' %}">Accessoires</a></li>
+            {% for cat in footer_accessory_categories %}
+            <li><a href="{% url 'catalog:accessories' %}?category={{ cat.slug }}">{{ cat.name }}</a></li>
+            {% endfor %}
+            <li><a href="{% url 'catalog:look_builder' %}">Composer ma tenue</a></li>
+            <li><a href="{% url 'programs:installment' %}">Paiement échelonné</a></li>
+            <li><a href="{% url 'programs:protection' %}">Protection {{ site_name }}</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h5>Aide</h5>
+          <ul>
+            <li><a href="{% url 'orders:guest_order_lookup' %}">Suivre ma commande</a></li>
+            <li><a href="{% url 'content:support' %}">Centre d'aide</a></li>
+            <li><a href="{% url 'support:contact' %}">Contact</a></li>
+            <li><a href="{% url 'stores:store_list' %}">Magasins</a></li>
+            <li><a href="{% url 'content:about' %}">À propos</a></li>
+            <li><a href="{% url 'content:story_list' %}">Journal</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h5>Newsletter</h5>
+          <p>Nouveautés et avant-premières, directement dans votre boîte.</p>
+          {% comment %}Spéc. 5.3 : confirmation côté navigateur seulement, rien n'est enregistré (comme la base de référence).{% endcomment %}
+          <form class="newsletter-form" data-newsletter novalidate>
+            <label class="visually-hidden" for="nl-email">Votre adresse e-mail</label>
+            <input id="nl-email" type="email" name="email" placeholder="vous@exemple.com" autocomplete="email" required />
+            <button type="submit" aria-label="S'inscrire à la newsletter"><i class='bx bx-right-arrow-alt' aria-hidden="true"></i></button>
+          </form>
+        </div>
+      </div>
+      <div class="footer-identity">{{ company.legal_name }} &middot; RC&nbsp;: {{ company.registration_number }} &middot; NIF / TVA&nbsp;: {{ company.vat_number }} &middot; {{ company.street }}, {{ company.city }}</div>
+      <div class="footer-bottom">
+        <p>&copy; {% now "Y" %} {{ company.legal_name|default:site_name }}</p>
+        <div class="footer-legal">
+          <a href="{% url 'content:terms' %}">Conditions générales</a>
+          <a href="{% url 'content:privacy' %}">Politique de confidentialité</a>
+          <a href="{% url 'support:contact' %}">Contact</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <nav class="bottom-bar" aria-label="Navigation rapide">
+    <a href="{% url 'content:home' %}" class="{% if nav_active == 'home' %}active{% endif %}"><i class='bx bx-home' aria-hidden="true"></i>Accueil</a>
+    <a href="{% url 'catalog:shop' %}" class="{% if nav_active == 'shop' or nav_active == 'accessories' %}active{% endif %}"><i class='bx bx-search' aria-hidden="true"></i>Boutique</a>
+    <a href="{% url 'catalog:look_builder' %}" class="{% if nav_active == 'look_builder' %}active{% endif %}"><i class='bx bx-customize' aria-hidden="true"></i>Ma tenue</a>
+    <a href="{% url 'catalog:favorites' %}"><span class="bb-ico"><i class='bx bx-heart' aria-hidden="true"></i>{% if header_favorites_count %}<span class="bb-badge">{{ header_favorites_count }}</span>{% endif %}</span>Favoris</a>
+    <a href="{% url 'cart:cart_detail' %}"><span class="bb-ico"><i class='bx bx-shopping-bag' aria-hidden="true"></i>{% if header_cart_count %}<span class="bb-badge">{{ header_cart_count }}</span>{% endif %}</span>Panier</a>
+  </nav>
+
+  {% block gsap_scripts %}{% endblock %}
+  <script src="{% static 'js/base.js' %}"></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

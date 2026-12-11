@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Connexion — {{ site_name }}{% endblock %}
+{% block meta_description %}Connectez-vous à votre compte {{ site_name }}.{% endblock %}
+{% block content %}
+{% include "_page_header.html" with title="Connexion" crumb="Connexion" lead="Retrouvez vos commandes, votre garde-robe et vos favoris." %}
+<section class="auth-page container-x">
+  <form method="post" action="{% url 'accounts:login' %}" class="checkout-form auth-form" novalidate>
+    {% csrf_token %}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    {% for error in form.non_field_errors %}<p class="form-error" role="alert">{{ error }}</p>{% endfor %}
+    {% include "_form_field.html" with field=form.email %}
+    {% include "_form_field.html" with field=form.password %}
+    <p class="form-help auth-forgot"><a href="{% url 'accounts:password_reset' %}">Mot de passe oublié&nbsp;?</a></p>
+    <label class="check-field"><input type="checkbox" name="remember_me" value="on"{% if form.remember_me.value %} checked{% endif %}><span>{{ form.remember_me.label }}</span></label>
+    <button type="submit" class="btn-primary-n btn-lg auth-submit">Se connecter</button>
+    <p class="form-help auth-alt">Pas encore de compte&nbsp;? <a href="{% url 'accounts:register' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Créer un compte</a></p>
+    <p class="form-help auth-alt">Une commande sans compte&nbsp;? <a href="{% url 'orders:guest_order_lookup' %}">Retrouver ma commande</a></p>
+  </form>
+</section>
+{% endblock %}

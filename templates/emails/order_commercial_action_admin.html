@@ -1,0 +1,16 @@
+{% extends "emails/base_email.html" %}
+
+{% block eyebrow_text %}Action d'un commercial{% endblock %}
+
+{% block content %}
+{% include "emails/_title.html" with text=order.reference %}
+<p style="margin:0 0 20px;font-size:13px;color:#6F6168;">{{ commercial_name }} a modifié cette commande.</p>
+{% include "emails/_info_row.html" with label="Modifiée par" value=commercial_name %}
+{% include "emails/_info_row.html" with label="Cliente" value=order.contact_first_name|add:" "|add:order.contact_last_name %}
+{% if previous_status_label %}{% include "emails/_info_row.html" with label="Statut précédent" value=previous_status_label %}{% endif %}
+{% include "emails/_info_row.html" with label="Statut actuel" value=order.get_status_display %}
+<div style="margin-top:16px;padding:18px 20px;background-color:#FAF6F3;">
+  <p style="margin:0;font-size:13px;line-height:1.7;color:#43343C;">{{ summary }}</p>
+</div>
+{% include "emails/_button.html" with url=admin_order_url label="Ouvrir la commande dans l'administration" %}
+{% endblock %}

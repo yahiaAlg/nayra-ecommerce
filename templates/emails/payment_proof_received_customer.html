@@ -1,0 +1,23 @@
+{% extends "emails/base_email.html" %}
+{% load core_extras %}
+
+{% block eyebrow_text %}Justificatif reçu{% endblock %}
+
+{% block content %}
+{% include "emails/_title.html" with text="Merci, "|add:order.contact_first_name|add:"." %}
+<p style="margin:0 0 20px;font-size:14px;line-height:1.7;color:#43343C;">
+  Nous avons bien reçu votre justificatif de paiement pour la commande <strong>{{ order.reference }}</strong>.
+  Notre équipe le vérifie sur son compte : vous n'avez rien d'autre à faire.
+</p>
+
+{% include "emails/_info_row.html" with label="Commande" value=order.reference %}
+{% include "emails/_info_row.html" with label="Total de la commande" value=order.total|money %}
+{% if proof.amount_declared %}{% include "emails/_info_row.html" with label="Montant indiqué" value=proof.amount_declared|money %}{% endif %}
+{% if proof.transaction_reference %}{% include "emails/_info_row.html" with label="Référence du virement" value=proof.transaction_reference %}{% endif %}
+{% include "emails/_info_row.html" with label="Paiement" value=order.get_payment_state_display %}
+
+<p style="margin:22px 0 0;font-size:12px;line-height:1.7;color:#6F6168;">
+  La confirmation prend généralement moins d'un jour ouvré. Nous vous écrivons dans tous les cas : si quelque chose n'est pas clair dans le virement,
+  nous vous dirons exactement quoi corriger.
+</p>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "admin/base_site.html" %}
+{% block breadcrumbs %}
+<ol class="breadcrumbs">
+<li><a href="{% url 'admin:index' %}">Accueil</a></li>
+<li><a href="{% url 'admin:orders_returnrequest_changelist' %}">Retours</a></li>
+<li><a href="{{ back_url }}">{{ original.reference }}</a></li>
+<li aria-current="page">{{ decision.label }}</li>
+</ol>
+{% endblock %}
+{% block content %}
+<p>Retour <strong>{{ original.reference }}</strong> · commande {{ original.order.reference }} · {{ original.contact_name }} · motif : {{ original.get_reason_display }}.</p>
+{% if original.comment %}<p>Commentaire de la cliente : {{ original.comment }}</p>{% endif %}
+<ul>
+  {% for item in items %}<li>{{ item.quantity }} × {{ item.product_name_snapshot }}{% if item.condition %} — {{ item.get_condition_display }}{% endif %}</li>{% endfor %}
+</ul>
+<form method="post">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<p class="errornote">{{ form.non_field_errors|join:" " }}</p>{% endif %}
+  <fieldset class="module aligned">
+    {% for field in form %}
+    <div class="form-row{% if field.errors %} errors{% endif %}">
+      {{ field.errors }}
+      <div>{{ field.label_tag }} {{ field }}{% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}</div>
+    </div>
+    {% endfor %}
+  </fieldset>
+  <div class="submit-row">
+    <input type="submit" class="default" value="{{ decision.button }}">
+    <a href="{{ back_url }}" class="button cancel-link">Annuler</a>
+  </div>
+</form>
+{% endblock %}

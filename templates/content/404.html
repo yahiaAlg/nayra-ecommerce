@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Page introuvable — {{ site_name }}{% endblock %}
+{% block content %}
+<section class="container-x nf-wrap">
+  <div class="nf-arch" aria-hidden="true">404</div>
+  <h1>{{ not_found.heading }}</h1>
+  <p>{{ not_found.body }}</p>
+  <a href="{% url 'content:home' %}" class="btn-primary-n btn-lg"><i class='bx bx-home' aria-hidden="true"></i>Retour à l'accueil</a>
+  <div class="nf-links">
+    <a href="{% url 'catalog:shop' %}"><i class='bx bx-store' aria-hidden="true"></i>Boutique</a>
+    <a href="{% url 'catalog:accessories' %}"><i class='bx bx-shopping-bag' aria-hidden="true"></i>Accessoires</a>
+    <a href="{% url 'stores:store_list' %}"><i class='bx bx-map' aria-hidden="true"></i>Magasins</a>
+    <a href="{% url 'content:support' %}"><i class='bx bx-help-circle' aria-hidden="true"></i>Aide</a>
+  </div>
+</section>
+{% endblock %}

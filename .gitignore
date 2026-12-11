@@ -1,0 +1,9 @@
+# Données locales et secrets
+db.sqlite3
+.env
+media/
+staticfiles/
+logs/*.log
+# Python
+__pycache__/
+*.pyc

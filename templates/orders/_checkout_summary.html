@@ -1,0 +1,30 @@
+{% comment %}
+  Récapitulatif persistant du tunnel (étapes 1 à 4). Contexte : `cart`, `summary`, `promo_code`.
+  Repliable sous 860 px (<details> ouvert par défaut ; base.js le referme sur mobile). Paramètre facultatif :
+  `place_order` = vrai sur « Vérification » : le bouton « Valider la commande » est relié au formulaire par form=.
+{% endcomment %}
+{% load core_extras %}
+<aside class="order-summary checkout-summary" aria-labelledby="summaryTitle">
+  <details class="summary-details" open data-summary-details>
+    <summary class="summary-toggle"><span id="summaryTitle" class="order-summary-title">Votre commande</span><span class="summary-toggle-total">{{ summary.total|price }}</span><i class='bx bx-chevron-down' aria-hidden="true"></i></summary>
+    <ul class="summary-lines">
+      {% for item in cart.items.all %}
+      {% with image=item.product.images.all|first %}
+      <li class="summary-line">
+        <span class="summary-line-media">{% if image %}<img src="{{ image.image.url }}" alt="" width="56" height="75" loading="lazy" {% img_attrs image.image "56px" %}>{% endif %}</span>
+        <span class="summary-line-body">
+          <span class="summary-line-name">{{ item.product.name }}</span>
+          <span class="summary-line-meta">{% if item.selected_color %}{{ item.selected_color }}{% endif %}{% if item.selected_size %} · {{ item.selected_size }}{% endif %} · ×{{ item.quantity }}</span>
+        </span>
+        <span class="summary-line-total">{{ item.line_total|price }}</span>
+      </li>
+      {% endwith %}
+      {% endfor %}
+    </ul>
+    {% include "_order_summary_rows.html" %}
+  </details>
+  {% if place_order %}
+  <button type="submit" form="placeOrderForm" class="btn-primary-n btn-lg btn-block summary-place" data-lock><i class='bx bx-lock-alt' aria-hidden="true"></i>Valider la commande</button>
+  <p class="summary-note summary-place">En validant, vous acceptez nos <a href="{% url 'content:terms' %}">conditions générales</a>.</p>
+  {% endif %}
+</aside>

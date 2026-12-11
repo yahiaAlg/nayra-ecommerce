@@ -1,0 +1,15 @@
+{% comment %}
+  En-tête des pages intérieures (design system 4) : fil d'Ariane au-dessus du titre.
+  Paramètres : `title`, `crumb` (nom de la page courante), `lead` (facultatif), `crumb_parent` / `crumb_parent_url` (facultatifs).
+{% endcomment %}
+<header class="page-header">
+  <div class="container-x">
+    <nav class="breadcrumb" aria-label="Fil d'Ariane">
+      <a href="{% url 'content:home' %}">Accueil</a>
+      {% if crumb_parent %}<i class='bx bx-chevron-right' aria-hidden="true"></i><a href="{{ crumb_parent_url }}">{{ crumb_parent }}</a>{% endif %}
+      <i class='bx bx-chevron-right' aria-hidden="true"></i><span aria-current="page">{{ crumb }}</span>
+    </nav>
+    <h1 class="page-title">{{ title }}</h1>
+    {% if lead %}<p class="page-lead">{{ lead }}</p>{% endif %}
+  </div>
+</header>

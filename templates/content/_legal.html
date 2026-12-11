@@ -1,0 +1,13 @@
+{% comment %}Page légale partagée (CGV, confidentialité). Contexte : `document` et `document_body` (identité de l'entreprise déjà fusionnée). Le corps est du HTML saisi en admin par l'équipe : seul endroit du site où `|safe` est voulu.{% endcomment %}
+{% include "_page_header.html" with title=document.title crumb=document.title %}
+<section class="legal-page container-x">
+  <div class="legal-content">
+    <p class="legal-updated">Dernière mise à jour&nbsp;: {{ document.last_updated|date:"j F Y" }}</p>
+    {{ document_body|safe }}
+    <p class="legal-links">
+      <a href="{% url 'content:terms' %}">Conditions générales</a> &middot;
+      <a href="{% url 'content:privacy' %}">Politique de confidentialité</a> &middot;
+      <a href="{% url 'support:contact' %}">Nous contacter</a>
+    </p>
+  </div>
+</section>

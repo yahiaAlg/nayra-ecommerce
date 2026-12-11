@@ -1,0 +1,4 @@
+{% load core_extras %}{% comment %}
+  Emplacement d'image de l'accueil : l'image éditée en admin, à défaut la photo du vêtement vedette
+  (une installation neuve n'est jamais vide). Paramètres : `image` (champ image ou vide), `fallback` (ProductImage), `alt`, `eager` (optionnel : image principale, priorité haute, jamais différée), `sizes` (optionnel, largeur affichée pour `srcset`).
+{% endcomment %}{% if image %}<img src="{{ image.url }}" alt="{{ alt }}"{% if eager %} fetchpriority="high"{% else %} loading="lazy"{% endif %}{% img_attrs image sizes|default:"(max-width: 860px) 100vw, 50vw" %} />{% elif fallback %}<img src="{{ fallback.image.url }}" alt="{{ alt }}"{% if eager %} fetchpriority="high"{% else %} loading="lazy"{% endif %}{% img_attrs fallback.image sizes|default:"(max-width: 860px) 100vw, 50vw" %} />{% endif %}

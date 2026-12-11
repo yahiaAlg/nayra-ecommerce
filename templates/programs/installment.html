@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% load core_extras %}
+{% block title %}Paiement échelonné — {{ site_name }}{% endblock %}
+{% block meta_description %}Étalez le paiement de votre pièce sur plusieurs mois avec la carte CIB / Edahabia.{% endblock %}
+{% block content %}
+{% include "_page_header.html" with title="Paiement échelonné" crumb="Paiement échelonné" lead="Choisissez la pièce qui vous plaît, étalez le règlement : le plan se sélectionne à l'étape Paiement, avec la carte CIB / Edahabia." %}
+<section class="program-page container-x">
+  <ul class="plan-grid">
+    {% for plan in plans %}
+    <li class="plan-card{% if plan.is_featured %} featured{% endif %}">
+      {% if plan.is_featured %}<span class="chip accent plan-mark">Le plus populaire</span>{% endif %}
+      <h2 class="plan-term">{{ plan.term_months }} mois</h2>
+      <p class="plan-rate">{{ plan.apr_label }}<span> d'intérêt par an</span></p>
+      {% if plan.description %}<p class="plan-desc">{{ plan.description }}</p>{% endif %}
+      <ul class="check-list">
+        <li><i class='bx bx-check-circle' aria-hidden="true"></i>{% if plan.is_zero_rate %}0&nbsp;% d'intérêt{% else %}Taux annuel de {{ plan.apr_label }}{% endif %}</li>
+        <li><i class='bx bx-check-circle' aria-hidden="true"></i>Paiement par carte CIB / Edahabia</li>
+        <li><i class='bx bx-check-circle' aria-hidden="true"></i>Aucune incidence sur le total de la commande</li>
+        {% if plan.zero_down_option %}<li><i class='bx bx-check-circle' aria-hidden="true"></i>Sans apport</li>{% endif %}
+      </ul>
+      <a href="{% url 'catalog:shop' %}" class="{% if plan.is_featured %}btn-primary-n{% else %}btn-outline{% endif %} btn-block">Faire une demande</a>
+    </li>
+    {% empty %}
+    <li class="plan-empty">
+      <div class="empty-state">
+        <div class="empty-arch" aria-hidden="true"><i class='bx bx-credit-card'></i></div>
+        <h3>Aucun plan n'est proposé pour le moment</h3>
+        <p>Vous pouvez tout de même commander et régler à la livraison ou par virement.</p>
+        <a href="{% url 'catalog:shop' %}" class="btn-primary-n">Découvrir les nouveautés</a>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+
+  {% if plans %}
+  <div class="program-split">
+    <div class="program-main">
+      <section class="program-panel" aria-labelledby="how-title">
+        <h2 id="how-title" class="program-h">Comment ça marche</h2>
+        <ol class="how-steps">
+          <li><span class="step-num" aria-hidden="true">1</span><h3>Choisissez votre pièce</h3><p>Ajoutez-la au panier, avec la couleur et la taille souhaitées.</p></li>
+          <li><span class="step-num" aria-hidden="true">2</span><h3>Payez par carte</h3><p>À l'étape Paiement, sélectionnez la carte CIB / Edahabia.</p></li>
+          <li><span class="step-num" aria-hidden="true">3</span><h3>Sélectionnez un plan</h3><p>Le plan choisi est rattaché à votre commande ; il ne modifie pas le total.</p></li>
+          <li><span class="step-num" aria-hidden="true">4</span><h3>Suivez votre commande</h3><p>Retrouvez le plan sur la page de votre commande et dans votre e-mail.</p></li>
+        </ol>
+      </section>
+      <section class="program-panel" aria-labelledby="faq-title">
+        <h2 id="faq-title" class="program-h">Questions fréquentes</h2>
+        <div class="faq-list">
+          <details class="faq-item" open><summary>Qui peut en bénéficier&nbsp;?<i class='bx bx-chevron-down' aria-hidden="true"></i></summary><p>Toute cliente qui règle sa commande par carte CIB / Edahabia. Le plan se choisit au moment du paiement, parmi ceux affichés sur cette page.</p></details>
+          <details class="faq-item"><summary>Faut-il verser un apport&nbsp;?<i class='bx bx-chevron-down' aria-hidden="true"></i></summary><p>Cela dépend du plan&nbsp;: la mention « Sans apport » figure sur les plans concernés. La calculette vous montre l'effet d'un apport sur la mensualité.</p></details>
+          <details class="faq-item"><summary>Le plan change-t-il le prix de ma commande&nbsp;?<i class='bx bx-chevron-down' aria-hidden="true"></i></summary><p>Non. Le total de votre commande reste celui affiché à l'étape Vérification&nbsp;; la calculette est donnée à titre indicatif.</p></details>
+        </div>
+      </section>
+    </div>
+
+    <aside class="calc-panel" aria-labelledby="calc-title">
+      <h2 id="calc-title" class="calc-h"><i class='bx bx-calculator' aria-hidden="true"></i>Calculer ma mensualité</h2>
+      <form method="get" action="{% url 'programs:installment' %}" class="calc-form" data-installment-calc novalidate>
+        {% include "_form_field.html" with field=form.product %}
+        {% include "_form_field.html" with field=form.down_payment %}
+        {% include "_form_field.html" with field=form.term_months %}
+        <button type="submit" class="btn-primary-n btn-block" data-calc-submit>Calculer</button>
+      </form>
+      <div class="calc-result" data-calc-result{% if not result %} hidden{% endif %} aria-live="polite">
+        <dl>
+          <div><dt>Prix de la pièce</dt><dd data-calc="piece_price">{{ result.piece_price|money }}</dd></div>
+          <div><dt>Apport</dt><dd data-calc="down_payment">{{ result.down_payment|money }}</dd></div>
+          <div><dt>Montant financé</dt><dd data-calc="amount_financed">{{ result.amount_financed|money }}</dd></div>
+          <div><dt>Taux annuel</dt><dd data-calc="apr">{{ result.apr|floatformat:"-2" }}&nbsp;%</dd></div>
+          <div><dt>Coût total</dt><dd data-calc="total_cost">{{ result.total_cost|money }}</dd></div>
+        </dl>
+        <p class="calc-monthly"><span>Mensualité sur <b data-calc="term_months">{{ result.term_months }}</b> mois</span><strong data-calc="monthly_payment">{{ result.monthly_payment|money }}</strong></p>
+        <p class="calc-note">Estimation indicative, sans effet sur le total de votre commande.</p>
+      </div>
+    </aside>
+  </div>
+  {{ calculator_plans|json_script:"installmentPlans" }}
+  {{ calculator_products|json_script:"installmentProducts" }}
+  {% endif %}
+</section>
+{% endblock %}

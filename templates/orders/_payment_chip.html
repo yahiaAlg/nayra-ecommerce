@@ -1,0 +1,2 @@
+{% comment %}État du règlement (design system 2) : couleur par état. Paramètre : `order`.{% endcomment %}
+<span class="chip {% if order.payment_state == 'confirmed' %}success{% elif order.payment_state == 'awaiting_proof' or order.payment_state == 'pending' %}warning{% elif order.payment_state == 'under_review' %}info{% elif order.payment_state == 'rejected' or order.payment_state == 'failed' or order.payment_state == 'canceled' or order.payment_state == 'expired' %}error{% endif %}">{{ order.get_payment_state_display }}</span>

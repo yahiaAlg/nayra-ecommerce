@@ -1,0 +1,18 @@
+{% extends "emails/base_email.html" %}
+
+{% block eyebrow_text %}Nouveau message{% endblock %}
+
+{% block content %}
+{% include "emails/_title.html" with text=message.get_department_display %}
+<p style="margin:0 0 20px;font-size:13px;color:#6F6168;">Un message est arrivé par le formulaire de contact ou le centre d'aide.</p>
+{% include "emails/_info_row.html" with label="De" value=message.name %}
+{% include "emails/_info_row.html" with label="E-mail" value=message.email %}
+{% if message.subject %}{% include "emails/_info_row.html" with label="Objet" value=message.subject %}{% endif %}
+<div style="margin-top:16px;padding:18px 20px;background-color:#FAF6F3;">
+  <p style="margin:0;font-size:13px;line-height:1.7;color:#43343C;white-space:pre-wrap;">{{ message.message }}</p>
+</div>
+<p style="margin:20px 0 0;font-size:13px;line-height:1.7;color:#43343C;">
+  Répondez directement à cet e-mail pour écrire à {{ message.name }}.
+</p>
+{% include "emails/_button.html" with url=admin_url label="Ouvrir le message dans l'administration" %}
+{% endblock %}

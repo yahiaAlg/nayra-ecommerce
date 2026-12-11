@@ -1,0 +1,57 @@
+{% load core_extras catalog_extras %}
+{% comment %}
+  Une seule carte pour toutes les grilles (accueil, boutique, accessoires, favoris, recherche).
+  Aucune vue rapide ; cœur et comparaison sont de petits formulaires POST, pas des scripts.
+  Contexte attendu : `product` ; `hide_cta` retire les boutons du bas (favoris : actions propres à la page). Les ensembles header_favorites_ids / header_compare_ids viennent du processeur de contexte.
+{% endcomment %}
+{% with image=product.images.all|first first_color=product.colors.all|first first_size=product.sizes.all|first %}
+<article class="product-card" data-product-id="{{ product.id }}">
+  <div class="product-card-media">
+    <a href="{% url 'catalog:product_detail' slug=product.slug %}" class="product-card-link" tabindex="-1" aria-hidden="true">
+      {% if image %}<img src="{{ image.image.url }}" alt="" loading="lazy" width="600" height="800" {% img_attrs image.image "(max-width: 560px) 50vw, (max-width: 1024px) 33vw, 300px" %} />{% endif %}
+    </a>
+    {% if product.badge %}<span class="product-card-badge{% if product.badge == 'sale' %} sale{% endif %}">{{ product.get_badge_display }}</span>{% endif %}
+    <div class="pc-actions">
+      <form method="post" action="{% url 'catalog:favorites_toggle' %}">
+        {% csrf_token %}
+        <input type="hidden" name="product_id" value="{{ product.id }}">
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        {% if product.id in header_favorites_ids %}
+        <button type="submit" class="pc-fav active" aria-label="Retirer {{ product.name }} de vos favoris" aria-pressed="true"><i class='bx bxs-heart' aria-hidden="true"></i></button>
+        {% else %}
+        <button type="submit" class="pc-fav" aria-label="Ajouter {{ product.name }} à vos favoris" aria-pressed="false"><i class='bx bx-heart' aria-hidden="true"></i></button>
+        {% endif %}
+      </form>
+      {% if product.is_clothing %}
+      <form method="post" action="{% url 'catalog:compare_toggle' %}">
+        {% csrf_token %}
+        <input type="hidden" name="product_id" value="{{ product.id }}">
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button type="submit" class="pc-cmp{% if product.id in header_compare_ids %} active{% endif %}" aria-label="{% if product.id in header_compare_ids %}Retirer {{ product.name }} de la comparaison{% else %}Comparer {{ product.name }}{% endif %}" aria-pressed="{% if product.id in header_compare_ids %}true{% else %}false{% endif %}"><i class='bx bx-git-compare' aria-hidden="true"></i></button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+  <div class="product-card-body">
+    <div class="product-card-cat">{{ product.category.name }}</div>
+    <a href="{% url 'catalog:product_detail' slug=product.slug %}" class="product-card-name">{{ product.name }}</a>
+    <div class="product-card-rating">{% star_rating product.average_rating %}<span>({{ product.review_count_cached }})</span></div>
+    <div class="product-card-price{% if product.old_price %} is-sale{% endif %}">{{ product.price|price }}{% if product.old_price %}<span class="old"><span class="visually-hidden">Ancien prix&nbsp;: </span>{{ product.old_price|price }}</span>{% endif %}</div>
+    <div class="product-card-availability {{ product.availability_css_class }}">{{ product.availability_label }}</div>
+    {% if not hide_cta %}<div class="product-card-cta">
+      {% if not product.is_sold_out %}
+      <form method="post" action="{% url 'cart:add_to_cart' %}">
+        {% csrf_token %}
+        <input type="hidden" name="product_id" value="{{ product.id }}">
+        <input type="hidden" name="quantity" value="1">
+        {% if first_color %}<input type="hidden" name="color" value="{{ first_color.name }}">{% endif %}
+        {% if first_size %}<input type="hidden" name="size" value="{{ first_size.label }}">{% endif %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button type="submit" class="btn-primary-n btn-sm"><i class='bx bx-shopping-bag' aria-hidden="true"></i>Ajouter au panier</button>
+      </form>
+      {% endif %}
+      <a href="{% url 'catalog:product_detail' slug=product.slug %}" class="btn-outline btn-sm">Voir</a>
+    </div>{% endif %}
+  </div>
+</article>
+{% endwith %}

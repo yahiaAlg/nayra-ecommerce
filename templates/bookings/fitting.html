@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Réserver un essayage — {{ site_name }}{% endblock %}
+{% block meta_description %}Réservez un essayage en magasin : choisissez la pièce, le magasin et un créneau.{% endblock %}
+{% block content %}
+{% include "_page_header.html" with title="Réserver un essayage" crumb="Essayage" lead="Choisissez la pièce, le magasin et le créneau qui vous conviennent." %}
+<section class="svc-page container-x">
+  <form method="post" action="{% url 'bookings:fitting' %}" class="checkout-form svc-form" novalidate data-lock-form>
+    {% csrf_token %}
+    {% for error in form.non_field_errors %}<p class="form-error" role="alert">{{ error }}</p>{% endfor %}
+    <h2 class="checkout-title">La pièce et le rendez-vous</h2>
+    {% include "_form_field.html" with field=form.product %}
+    {% include "_form_field.html" with field=form.store %}
+    <div class="form-row">{% include "_form_field.html" with field=form.date %}{% include "_form_field.html" with field=form.time_slot %}</div>
+    <h2 class="checkout-title">Vos coordonnées</h2>
+    <div class="form-row">{% include "_form_field.html" with field=form.first_name %}{% include "_form_field.html" with field=form.last_name %}</div>
+    {% include "_form_field.html" with field=form.email %}
+    <div class="form-row">{% include "_form_field.html" with field=form.phone %}{% include "_form_field.html" with field=form.usual_size %}</div>
+    <label class="check-field"><input type="checkbox" name="terms_acknowledged" value="on"{% if form.terms_acknowledged.value %} checked{% endif %}><span>{{ form.terms_acknowledged.label }} (<a href="{% url 'content:terms' %}" target="_blank" rel="noopener">voir les conditions</a>)</span></label>
+    {% for error in form.terms_acknowledged.errors %}<p class="form-error" role="alert">{{ error }}</p>{% endfor %}
+    <div class="checkout-actions"><span></span><button type="submit" class="btn-primary-n btn-lg" data-lock>Envoyer ma demande</button></div>
+  </form>
+  {% include "bookings/_booking_header.html" with kind="fitting" %}
+</section>
+{% endblock %}

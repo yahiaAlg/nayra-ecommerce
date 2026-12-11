@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% load core_extras %}
+{% block title %}Paiement — {{ order.reference }} — {{ site_name }}{% endblock %}
+{% block meta_description %}Réglez votre commande {{ order.reference }}.{% endblock %}
+{% block content %}
+{% url 'orders:order_detail' reference=order.reference as detail_url %}
+{% include "_page_header.html" with title="Paiement" crumb=order.reference crumb_parent="Ma commande" crumb_parent_url=detail_url %}
+<section class="pay-page container-x">
+  <div class="pay-main">
+    <p class="pay-amount">{{ order.total|price }} <span>{% include "orders/_payment_chip.html" %}</span></p>
+
+    {% if order.uses_card_gateway %}
+      {% if card_return == 'succes' %}<p class="pay-banner info" role="status">Merci. Nous attendons la confirmation de la banque : cette page et votre e-mail se mettent à jour dès qu'elle arrive.</p>
+      {% elif card_return == 'echec' %}<p class="pay-banner warn" role="status">Le paiement n'a pas abouti. Vous pouvez réessayer ci-dessous.</p>{% endif %}
+      {% if order.payment_state == 'confirmed' %}
+        <p class="pay-banner ok" role="status">Paiement confirmé. Merci !</p>
+      {% elif order.status == 'cancelled' %}
+        <p class="pay-banner warn">Cette commande est annulée : aucun paiement n'est attendu.</p>
+      {% elif order.can_retry_card_payment or order.can_resume_card_checkout %}
+        <form method="post" action="{% url 'orders:order_payment' reference=order.reference %}" data-lock-form>{% csrf_token %}
+          <button type="submit" class="btn-primary-n btn-lg" data-lock><i class='bx bx-lock-alt' aria-hidden="true"></i>{% if order.payment_state == 'failed' or order.payment_state == 'canceled' or order.payment_state == 'expired' %}Réessayer{% else %}Payer maintenant{% endif %}</button>
+        </form>
+        <p class="form-help">Paiement sécurisé par carte CIB ou Edahabia, sur la page de notre partenaire Chargily.</p>
+      {% endif %}
+    {% else %}
+      {% if order.payment_state == 'rejected' and latest_proof.review_note %}
+        <p class="pay-banner warn" role="alert"><strong>Justificatif refusé.</strong> {{ latest_proof.review_note }}</p>
+      {% endif %}
+      {% if order.payment_state == 'confirmed' %}<p class="pay-banner ok" role="status">Paiement confirmé. Merci !</p>{% endif %}
+      {% if order.payment_state == 'under_review' %}<p class="pay-banner info" role="status">Justificatif reçu : nous le vérifions et vous écrivons dès que c'est fait.</p>{% endif %}
+
+      <section class="review-block pay-account">
+        <header><h3>Virement à effectuer</h3></header>
+        {% if company.has_sales_account %}
+        <dl class="pay-dl">
+          {% if company.sales_account_holder %}<div><dt>Titulaire</dt><dd>{{ company.sales_account_holder }}</dd></div>{% endif %}
+          {% if company.sales_bank_name %}<div><dt>Banque</dt><dd>{{ company.sales_bank_name }}</dd></div>{% endif %}
+          {% if company.sales_rip %}<div><dt>RIP (BaridiMob)</dt><dd>{{ company.sales_rip }}</dd></div>{% endif %}
+          {% if company.sales_ccp_number %}<div><dt>Compte CCP</dt><dd>{{ company.sales_ccp_number }}</dd></div>{% endif %}
+          <div><dt>Montant</dt><dd>{{ order.total|price }}</dd></div>
+          <div><dt>Référence à indiquer</dt><dd>{{ order.reference }}</dd></div>
+        </dl>
+        {% if company.sales_payment_note %}<p class="form-help">{{ company.sales_payment_note }}</p>{% endif %}
+        {% else %}<p>Les coordonnées de virement ne sont pas encore disponibles. Contactez-nous à <a href="mailto:{{ company.payment_proof_email }}">{{ company.payment_proof_email }}</a>.</p>{% endif %}
+      </section>
+
+      {% if form %}
+      <form method="post" action="{% url 'orders:order_payment' reference=order.reference %}" enctype="multipart/form-data" class="checkout-form pay-upload" novalidate data-lock-form>
+        {% csrf_token %}
+        <h2 class="checkout-title">Envoyer mon justificatif</h2>
+        {% for error in form.non_field_errors %}<p class="form-error" role="alert">{{ error }}</p>{% endfor %}
+        <div class="upload-zone">
+          {% include "_form_field.html" with field=form.file %}
+          <p class="form-help">PDF, JPG, PNG ou WEBP — 10 Mo max</p>
+        </div>
+        <div class="form-row">
+          {% include "_form_field.html" with field=form.amount_declared %}
+          {% include "_form_field.html" with field=form.transaction_reference %}
+        </div>
+        {% include "_form_field.html" with field=form.sender_note %}
+        <p class="form-help">Le téléversement échoue&nbsp;? Envoyez le justificatif à <a href="mailto:{{ company.payment_proof_email }}">{{ company.payment_proof_email }}</a> en indiquant {{ order.reference }}.</p>
+        <div class="checkout-actions"><span></span><button type="submit" class="btn-primary-n btn-lg" data-lock>Envoyer le justificatif</button></div>
+      </form>
+      {% endif %}
+
+      {% if proofs %}
+      <section class="review-block"><header><h3>Justificatifs envoyés</h3></header>
+        <ul class="proof-list">{% for proof in proofs %}
+          <li><span>{{ proof.uploaded_at|date:"d/m/Y H:i" }} · {{ proof.original_filename|default:"Justificatif" }}{% if proof.amount_declared %} · {{ proof.amount_declared|price }}{% endif %}</span>
+            <span class="chip {% if proof.status == 'confirmed' %}success{% elif proof.status == 'rejected' %}error{% else %}info{% endif %}">{{ proof.get_status_display }}</span>
+            {% if proof.review_note %}<small>{{ proof.review_note }}</small>{% endif %}</li>
+        {% endfor %}</ul>
+      </section>
+      {% endif %}
+    {% endif %}
+    <p class="pay-links"><a href="{% url 'orders:order_detail' reference=order.reference %}" class="btn-line">Voir ma commande</a></p>
+  </div>
+</section>
+{% endblock %}

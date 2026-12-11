@@ -1,0 +1,17 @@
+{% load core_extras %}
+{# Articles d'un retour : {% include "emails/_return_lines.html" with items=items %} — quantité × nom, options choisies, montant remboursable de la ligne. #}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:20px;">
+  {% for item in items %}
+  <tr>
+    <td style="padding:9px 0;border-bottom:1px solid #EFE6E3;font-size:13px;color:#22121B;">
+      {{ item.quantity }} &times; {{ item.product_name_snapshot }}
+      {% with snap=item.selected_options_snapshot %}
+      {% if snap.color or snap.size %}
+      <div style="margin-top:3px;font-size:12px;color:#6F6168;">{% if snap.color %}Couleur : {{ snap.color }}{% endif %}{% if snap.color and snap.size %} &middot; {% endif %}{% if snap.size %}Taille : {{ snap.size }}{% endif %}</div>
+      {% endif %}
+      {% endwith %}
+    </td>
+    <td style="padding:9px 0;border-bottom:1px solid #EFE6E3;font-size:13px;color:#22121B;font-weight:700;text-align:right;vertical-align:top;">{{ item.refund_amount|money }}</td>
+  </tr>
+  {% endfor %}
+</table>

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Retrouver ma commande — {{ site_name }}{% endblock %}
+{% block meta_description %}Retrouvez une commande avec sa référence et votre e-mail.{% endblock %}
+{% block content %}
+{% include "_page_header.html" with title="Retrouver ma commande" crumb="Retrouver ma commande" lead="Indiquez la référence reçue par e-mail et l'adresse utilisée pour commander." %}
+<section class="orders-page container-x">
+  <form method="post" action="{% url 'orders:guest_order_lookup' %}" class="checkout-form lookup-form" novalidate>
+    {% csrf_token %}
+    {% for error in form.non_field_errors %}<p class="form-error" role="alert">{{ error }}</p>{% endfor %}
+    {% include "_form_field.html" with field=form.reference %}
+    {% include "_form_field.html" with field=form.email %}
+    <div class="checkout-actions"><span></span><button type="submit" class="btn-primary-n btn-lg">Retrouver ma commande</button></div>
+    {% if not user.is_authenticated %}<p class="form-help">Vous avez un compte&nbsp;? <a href="{% url 'accounts:login' %}?next=/commandes/">Connectez-vous</a> pour voir toutes vos commandes.</p>{% endif %}
+  </form>
+</section>
+{% endblock %}

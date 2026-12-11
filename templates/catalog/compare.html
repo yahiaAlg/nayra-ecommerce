@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% load core_extras catalog_extras %}
+{% block title %}Comparer — {{ site_name }}{% endblock %}
+{% block meta_description %}Comparez jusqu'à quatre pièces côte à côte : prix, avis, disponibilité et caractéristiques.{% endblock %}
+{% block content %}
+{% include "_page_header.html" with title="Comparer" crumb="Comparer" lead="Jusqu'à quatre pièces côte à côte." %}
+
+<section class="compare-page container-x">
+  {% if products %}
+  <div class="compare-toolbar">
+    <p class="catalog-count" aria-live="polite"><strong>{{ products|length }}</strong>&nbsp;{% if products|length == 1 %}pièce{% else %}pièces{% endif %} sur 4</p>
+    <div class="compare-toolbar-actions">
+      <div class="compare-share">
+        <label for="shareLink" class="visually-hidden">Lien de comparaison à partager</label>
+        <input type="text" id="shareLink" class="form-input" readonly value="{{ request.scheme }}://{{ request.get_host }}{% url 'catalog:compare' %}?ids={% for p in products %}{{ p.pk }}{% if not forloop.last %},{% endif %}{% endfor %}" data-select-all>
+        <button type="button" class="btn-outline btn-sm" data-copy-target="shareLink" hidden><i class='bx bx-link' aria-hidden="true"></i>Copier le lien</button>
+      </div>
+      <form method="post" action="{% url 'catalog:compare_clear' %}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{% url 'catalog:compare' %}">
+        <button type="submit" class="btn-line btn-sm"><i class='bx bx-trash' aria-hidden="true"></i>Tout effacer</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="compare-scroll" tabindex="0" role="region" aria-label="Tableau de comparaison">
+    <table class="compare-table cols-{{ products|length }}">
+      <caption class="visually-hidden">Comparaison de {{ products|length }} pièce{{ products|length|pluralize }}</caption>
+      <thead>
+        <tr>
+          <td class="compare-corner"></td>
+          {% for product in products %}
+          {% with image=product.images.all|first %}
+          <th scope="col" class="compare-col">
+            <form method="post" action="{% url 'catalog:compare_toggle' %}" class="compare-remove">
+              {% csrf_token %}
+              <input type="hidden" name="product_id" value="{{ product.id }}">
+              <input type="hidden" name="next" value="{% url 'catalog:compare' %}">
+              <button type="submit" aria-label="Retirer {{ product.name }} de la comparaison"><i class='bx bx-x' aria-hidden="true"></i></button>
+            </form>
+            <a href="{% url 'catalog:product_detail' slug=product.slug %}" class="compare-photo">{% if image %}<img src="{{ image.image.url }}" alt="{{ product.name }}" loading="lazy" width="300" height="400" {% img_attrs image.image "220px" %}>{% endif %}</a>
+            <a href="{% url 'catalog:product_detail' slug=product.slug %}" class="compare-name">{{ product.name }}</a>
+          </th>
+          {% endwith %}
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">Prix</th>
+          {% for product in products %}<td><span class="compare-price">{{ product.price|price }}</span>{% if product.old_price %}<span class="old">{{ product.old_price|price }}</span>{% endif %}</td>{% endfor %}
+        </tr>
+        <tr>
+          <th scope="row">Avis</th>
+          {% for product in products %}<td><div class="product-card-rating">{% star_rating product.average_rating %}<span>({{ product.review_count_cached }})</span></div></td>{% endfor %}
+        </tr>
+        <tr>
+          <th scope="row">Disponibilité</th>
+          {% for product in products %}<td><span class="product-card-availability {{ product.availability_css_class }}">{{ product.availability_label }}</span></td>{% endfor %}
+        </tr>
+        {% for row in spec_rows %}
+        <tr{% if row.differs %} class="differs"{% endif %}>
+          <th scope="row">{{ row.key }}</th>
+          {% for value in row.values %}<td>{{ value }}</td>{% endfor %}
+        </tr>
+        {% endfor %}
+        <tr class="compare-cta-row">
+          <th scope="row"><span class="visually-hidden">Actions</span></th>
+          {% for product in products %}
+          <td>
+            {% if not product.is_sold_out %}
+            {% with first_color=product.colors.all|first first_size=product.sizes.all|first %}
+            <form method="post" action="{% url 'cart:add_to_cart' %}">
+              {% csrf_token %}
+              <input type="hidden" name="product_id" value="{{ product.id }}">
+              <input type="hidden" name="quantity" value="1">
+              {% if first_color %}<input type="hidden" name="color" value="{{ first_color.name }}">{% endif %}
+              {% if first_size %}<input type="hidden" name="size" value="{{ first_size.label }}">{% endif %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <button type="submit" class="btn-primary-n btn-sm">Ajouter au panier</button>
+            </form>
+            {% endwith %}
+            {% endif %}
+            <a href="{% url 'catalog:product_detail' slug=product.slug %}" class="btn-outline btn-sm">Voir la fiche</a>
+          </td>
+          {% endfor %}
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <section class="compare-add" aria-labelledby="compareAddTitle">
+    <h2 id="compareAddTitle" class="compare-add-title">Ajouter une pièce</h2>
+    {% if can_add_more %}
+    {% if other_pieces %}
+    <ul class="compare-add-list">
+      {% for piece in other_pieces %}
+      <li>
+        <span class="compare-add-name">{{ piece.name }}</span>
+        <form method="post" action="{% url 'catalog:compare_toggle' %}">
+          {% csrf_token %}
+          <input type="hidden" name="product_id" value="{{ piece.id }}">
+          <input type="hidden" name="next" value="{% url 'catalog:compare' %}">
+          <button type="submit" class="btn-outline btn-sm"><i class='bx bx-plus' aria-hidden="true"></i>Comparer<span class="visually-hidden"> {{ piece.name }}</span></button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="form-help">Toutes nos pièces sont déjà dans la comparaison.</p>
+    {% endif %}
+    {% else %}
+    <p class="form-help">Vous comparez déjà 4 pièces — retirez-en une pour en ajouter une autre.</p>
+    {% endif %}
+  </section>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-arch"><i class='bx bx-git-compare' aria-hidden="true"></i></div>
+    <h3>Aucune pièce à comparer</h3>
+    <p>Touchez l'icône de comparaison sur une robe, un ensemble ou une abaya pour la placer ici.</p>
+    <a href="{% url 'catalog:shop' %}" class="btn-primary-n">Voir la boutique</a>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

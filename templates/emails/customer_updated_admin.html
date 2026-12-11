@@ -1,0 +1,10 @@
+{% extends "emails/base_email.html" %}
+
+{% block eyebrow_text %}Cliente modifiée{% endblock %}
+
+{% block content %}
+{% include "emails/_title.html" with text=customer_name %}
+<p style="margin:0 0 20px;font-size:13px;color:#6F6168;">{{ customer_email }} &middot; {{ section }}</p>
+{% include "emails/_changes.html" with changes=changes %}
+{% include "emails/_button.html" with url=customer_url label="Voir la cliente dans l'administration" %}
+{% endblock %}

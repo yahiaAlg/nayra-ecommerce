@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Coordonnées — Commande — {{ site_name }}{% endblock %}
+{% block meta_description %}Étape 1 sur 4 de votre commande : vos coordonnées.{% endblock %}
+{% block content %}
+{% include "_page_header.html" with title="Commande" crumb="Coordonnées" crumb_parent="Panier" crumb_parent_url="/panier/" %}
+<section class="checkout-page container-x">
+  {% include "orders/_checkout_stepper.html" %}
+  <div class="checkout-layout">
+    <div class="checkout-main">
+      <form method="post" action="{% url 'orders:checkout_information' %}" class="checkout-form" novalidate>
+        {% csrf_token %}
+        <h2 class="checkout-title">Vos coordonnées</h2>
+        {% if user.is_authenticated %}<p class="form-help">Vos informations de compte sont préremplies : vous pouvez les modifier pour cette commande.</p>
+        {% else %}<p class="form-help">Pas besoin de compte pour commander. Déjà cliente&nbsp;? <a href="{% url 'accounts:login' %}?next={% url 'orders:checkout_information' %}">Connectez-vous</a>.</p>{% endif %}
+        {% for error in form.non_field_errors %}<p class="form-error" role="alert">{{ error }}</p>{% endfor %}
+        <div class="form-row">
+          {% include "_form_field.html" with field=form.first_name %}
+          {% include "_form_field.html" with field=form.last_name %}
+        </div>
+        {% include "_form_field.html" with field=form.email %}
+        {% include "_form_field.html" with field=form.phone %}
+        <div class="checkout-actions">
+          <a href="{% url 'cart:cart_detail' %}" class="btn-line">Retour au panier</a>
+          <button type="submit" class="btn-primary-n btn-lg">Continuer vers la livraison</button>
+        </div>
+      </form>
+    </div>
+    {% include "orders/_checkout_summary.html" %}
+  </div>
+</section>
+{% endblock %}

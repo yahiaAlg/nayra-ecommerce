@@ -1,0 +1,21 @@
+{% extends "emails/base_email.html" %}
+
+{% block eyebrow_text %}Mise à jour de l'expédition{% endblock %}
+
+{% block content %}
+{% include "emails/_title.html" with text="Bonjour "|add:order.contact_first_name|add:"," %}
+<p style="margin:0 0 20px;font-size:14px;line-height:1.7;color:#43343C;">
+  Du nouveau pour votre commande <strong>{{ order.reference }}</strong> :
+</p>
+<ul style="margin:0 0 24px;padding-left:18px;font-size:14px;line-height:1.8;color:#22121B;">
+  {% for line in lines %}<li>{{ line }}</li>{% endfor %}
+</ul>
+
+{% include "emails/_info_row.html" with label="Commande" value=order.reference %}
+{% include "emails/_info_row.html" with label="Statut" value=order.get_status_display %}
+{% if current_stage %}{% include "emails/_info_row.html" with label="Étape en cours" value=current_stage %}{% endif %}
+{% if carrier %}{% include "emails/_info_row.html" with label="Transporteur" value=carrier %}{% endif %}
+{% if tracking_number %}{% include "emails/_info_row.html" with label="Numéro de suivi" value=tracking_number %}{% endif %}
+
+{% include "emails/_button.html" with url=track_url label="Suivre ma commande" %}
+{% endblock %}

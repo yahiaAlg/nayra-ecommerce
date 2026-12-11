@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% load core_extras %}
+{% block title %}Livraison — Commande — {{ site_name }}{% endblock %}
+{% block meta_description %}Étape 2 sur 4 de votre commande : adresse et mode de livraison.{% endblock %}
+{% block content %}
+{% include "_page_header.html" with title="Commande" crumb="Livraison" crumb_parent="Panier" crumb_parent_url="/panier/" %}
+<section class="checkout-page container-x">
+  {% include "orders/_checkout_stepper.html" %}
+  <div class="checkout-layout">
+    <div class="checkout-main">
+      <form method="post" action="{% url 'orders:checkout_delivery' %}" class="checkout-form" id="deliveryForm" data-delivery-form novalidate>
+        {% csrf_token %}
+        <h2 class="checkout-title">Adresse de livraison</h2>
+        {% for error in form.non_field_errors %}<p class="form-error" role="alert">{{ error }}</p>{% endfor %}
+        {% include "_form_field.html" with field=form.street %}
+        <div class="form-row">
+          {% include "_form_field.html" with field=form.city %}
+          {% include "_form_field.html" with field=form.postal_code %}
+        </div>
+        {% include "_form_field.html" with field=form.wilaya %}
+
+        <fieldset class="option-cards" aria-describedby="deliveryHelp">
+          <legend class="checkout-title">Mode de livraison</legend>
+          <p class="form-help" id="deliveryHelp">Les frais et le délai dépendent de la wilaya choisie.</p>
+          {% for radio in form.delivery_method %}
+          {% with option=delivery_options|find_option:radio.data.value %}
+          <label class="option-card" for="{{ radio.id_for_label }}">
+            {{ radio.tag }}
+            <span class="option-card-icon" aria-hidden="true"><i class='bx {% if radio.data.value == "express" %}bx-rocket{% elif radio.data.value == "desk" %}bx-store{% else %}bxs-truck{% endif %}'></i></span>
+            <span class="option-card-body">
+              <span class="option-card-title">{{ radio.choice_label }}</span>
+              <span class="option-card-help">{% if radio.data.value == "express" %}Livraison prioritaire à votre adresse.{% elif radio.data.value == "desk" %}À retirer au bureau de livraison de votre wilaya.{% else %}Livré à votre porte.{% endif %}
+                <span data-delivery-estimate="{{ radio.data.value }}">{% if option %}{{ option.estimate }}{% else %}Estimée à la confirmation{% endif %}</span></span>
+            </span>
+            <span class="option-card-price" data-delivery-fee="{{ radio.data.value }}">{% if option %}{% if option.fee == 0 %}Offerte{% else %}{{ option.fee|price }}{% endif %}{% else %}Calculée selon votre wilaya{% endif %}</span>
+          </label>
+          {% endwith %}
+          {% endfor %}
+          {% for error in form.delivery_method.errors %}<p class="form-error" role="alert">{{ error }}</p>{% endfor %}
+        </fieldset>
+
+        {{ delivery_options_by_wilaya|json_script:"deliveryOptionsData" }}
+        <div class="checkout-actions">
+          <a href="{% url 'orders:checkout_information' %}" class="btn-line">Retour</a>
+          <button type="submit" class="btn-primary-n btn-lg">Continuer vers le paiement</button>
+        </div>
+      </form>
+    </div>
+    {% include "orders/_checkout_summary.html" %}
+  </div>
+</section>
+{% endblock %}

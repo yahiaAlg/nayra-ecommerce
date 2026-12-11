@@ -1,0 +1,7 @@
+Django
+django-import-export
+Pillow
+whitenoise
+python-dotenv
+PyMySQL
+requests

@@ -1,0 +1,2 @@
+{% comment %}Statut d'une réservation : réutilise les quatre classes de commande (design system 2). Paramètre : `booking`.{% endcomment %}
+<span class="order-status-badge {% if booking.status == 'requested' %}processing{% elif booking.status == 'confirmed' %}shipped{% elif booking.status == 'completed' %}delivered{% else %}cancelled{% endif %}">{{ booking.get_status_display }}</span>

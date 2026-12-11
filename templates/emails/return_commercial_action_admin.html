@@ -1,0 +1,16 @@
+{% extends "emails/base_email.html" %}
+
+{% block eyebrow_text %}Action d'un commercial{% endblock %}
+
+{% block content %}
+{% include "emails/_title.html" with text=return_request.reference %}
+<p style="margin:0 0 20px;font-size:13px;color:#6F6168;">{{ commercial_name }} a modifié ce retour (commande {{ order.reference }}).</p>
+{% include "emails/_return_lines.html" with items=items %}
+{% include "emails/_info_row.html" with label="Modifié par" value=commercial_name %}
+{% include "emails/_info_row.html" with label="Cliente" value=return_request.contact_name %}
+{% include "emails/_info_row.html" with label="Statut actuel" value=return_request.get_status_display %}
+<div style="margin-top:16px;padding:18px 20px;background-color:#FAF6F3;">
+  <p style="margin:0;font-size:13px;line-height:1.7;color:#43343C;">{{ summary }}</p>
+</div>
+{% include "emails/_button.html" with url=admin_return_url label="Ouvrir le retour dans l'administration" %}
+{% endblock %}

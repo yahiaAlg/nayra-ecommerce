@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load core_extras %}
+{% block title %}Commande {{ order.reference }} — {{ site_name }}{% endblock %}
+{% block meta_description %}Détail de la commande {{ order.reference }}.{% endblock %}
+{% block content %}
+{% if user.is_authenticated %}{% include "_page_header.html" with title=order.reference crumb=order.reference crumb_parent="Mes commandes" crumb_parent_url="/commandes/" %}
+{% else %}{% include "_page_header.html" with title=order.reference crumb=order.reference %}{% endif %}
+<section class="orders-page container-x">
+  <div class="detail-head">
+    <p>Passée le {{ order.placed_at|date:"d/m/Y à H:i" }} <span class="order-status-badge {{ order.status }}">{{ order.get_status_display }}</span></p>
+    <p class="detail-actions">
+      {% include "orders/_payment_cta.html" %}
+      <a href="{% url 'orders:order_track' reference=order.reference %}" class="btn-outline"><i class='bx bxs-truck' aria-hidden="true"></i>Suivre</a>
+      <a href="{% url 'orders:order_invoice' reference=order.reference %}" class="btn-outline"><i class='bx bx-receipt' aria-hidden="true"></i>Facture</a>
+    </p>
+  </div>
+  {% if order.status == 'cancelled' %}<p class="pay-banner warn">Cette commande a été annulée{% if order.cancelled_at %} le {{ order.cancelled_at|date:"d/m/Y" }}{% endif %}.</p>{% endif %}
+  <div class="success-detail">
+    <div><h2 class="checkout-title">Articles</h2>{% include "orders/_order_lines.html" %}</div>
+    <div>{% include "orders/_order_facts.html" %}</div>
+  </div>
+  {% if show_returns %}
+  <section class="return-block">
+    <h2 class="checkout-title">Retour</h2>
+    {% if returns %}<ul class="order-cards">{% for return_request in returns %}{% include "orders/_return_card.html" %}{% endfor %}</ul>{% endif %}
+    {% if return_problem %}<p class="pay-banner info">{{ return_problem }}</p>
+    {% else %}<p class="return-cta"><a href="{% url 'orders:return_request' reference=order.reference %}" class="btn-primary-n">Demander un retour</a> <span class="form-help">Possible jusqu'au {{ order.return_deadline|date:"d/m/Y" }}.</span></p>{% endif %}
+    <p class="form-help">Modalités de retour et de remboursement : <a href="{% url 'content:terms' %}">article 8 des conditions générales</a>, <a href="{% url 'content:support' %}?q=retour">questions fréquentes</a>.</p>
+  </section>
+  {% endif %}
+</section>
+{% endblock %}

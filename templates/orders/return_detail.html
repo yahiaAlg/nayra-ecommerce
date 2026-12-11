@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% load core_extras %}
+{% block title %}Retour {{ return_request.reference }} — {{ site_name }}{% endblock %}
+{% block meta_description %}Suivi de la demande de retour {{ return_request.reference }}.{% endblock %}
+{% block content %}
+{% if user.is_authenticated and return_request.user_id == user.pk %}{% include "_page_header.html" with title=return_request.reference crumb=return_request.reference crumb_parent="Mes retours" crumb_parent_url="/retours/" %}
+{% else %}{% url 'orders:order_detail' reference=order.reference as detail_url %}{% include "_page_header.html" with title=return_request.reference crumb=return_request.reference crumb_parent=order.reference crumb_parent_url=detail_url %}{% endif %}
+<section class="orders-page container-x">
+  <div class="detail-head">
+    <p>Demandé le {{ return_request.created_at|date:"d/m/Y à H:i" }} · Commande <a href="{% url 'orders:order_detail' reference=order.reference %}">{{ order.reference }}</a> <span class="order-status-badge {{ return_request.badge_class }}">{{ return_request.get_status_display }}</span></p>
+    <p class="detail-actions">
+      {% if return_request.can_be_cancelled_by_customer %}
+      <form method="post" action="{% url 'orders:return_cancel' reference=return_request.reference %}" data-confirm="Annuler cette demande de retour ?">{% csrf_token %}<button type="submit" class="btn-outline">Annuler la demande</button></form>
+      {% endif %}
+      <a href="{% url 'orders:order_detail' reference=order.reference %}" class="btn-outline">Voir la commande</a>
+    </p>
+  </div>
+
+  {% if return_request.decision_note and return_request.status != 'cancelled' %}
+  <section class="review-block return-note">
+    <header><h3>{% if return_request.status == 'rejected' %}Motif du refus{% else %}Instructions de renvoi{% endif %}</h3></header>
+    <p>{{ return_request.decision_note|linebreaksbr }}</p>
+  </section>
+  {% endif %}
+
+  <div class="success-detail">
+    <div>
+      <h2 class="checkout-title">Suivi</h2>
+      <ol class="timeline">
+        {% for step in timeline %}
+        <li class="timeline-step {{ step.state }}"{% if step.state == 'current' %} aria-current="step"{% endif %}>
+          <span class="timeline-dot" aria-hidden="true"></span>
+          <div class="timeline-body">
+            <strong>{{ step.label }}</strong>
+            {% if step.state == 'current' %}<span class="timeline-state">En cours</span>{% elif step.state == 'pending' %}<span class="timeline-state">À venir</span>{% endif %}
+          </div>
+          <time class="timeline-date">{% if step.date %}{{ step.date|date:"d/m/Y H:i" }}{% endif %}</time>
+        </li>
+        {% endfor %}
+      </ol>
+      <h2 class="checkout-title">Articles</h2>
+      {% include "orders/_return_lines.html" %}
+    </div>
+    <div class="order-facts">
+      <section class="review-block"><header><h3>Motif</h3></header>
+        <p>{{ return_request.get_reason_display }}</p>
+        {% if return_request.comment %}<p class="form-help">{{ return_request.comment|linebreaksbr }}</p>{% endif %}
+        {% if return_request.photo %}<p class="review-method"><i class='bx bx-image' aria-hidden="true"></i>Photo jointe</p>{% endif %}
+        <p class="review-method"><i class='bx bxs-truck' aria-hidden="true"></i>{% if return_request.is_seller_side %}Renvoi à notre charge.{% else %}Renvoi à votre charge.{% endif %}</p>
+      </section>
+      {% if refund %}
+      <section class="review-block"><header><h3>Remboursement</h3></header>
+        <p><strong>{{ refund.amount|price }}</strong> — {{ refund.get_method_display }}</p>
+        <p class="review-method">Le {{ refund.paid_at|date:"d/m/Y" }} · Référence {{ refund.reference }}</p>
+      </section>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

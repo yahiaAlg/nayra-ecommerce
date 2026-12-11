@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load core_extras %}
+{% block title %}Suivi — {{ order.reference }} — {{ site_name }}{% endblock %}
+{% block meta_description %}Suivez l'avancement de la commande {{ order.reference }}.{% endblock %}
+{% block content %}
+{% url 'orders:order_detail' reference=order.reference as detail_url %}
+{% include "_page_header.html" with title="Suivi de commande" crumb="Suivi" crumb_parent=order.reference crumb_parent_url=detail_url %}
+<section class="track-page container-x">
+  <div class="track-head">
+    <div><span class="order-status-badge {{ order.status }}">{{ order.get_status_display }}</span>
+      <p class="track-carrier">
+        {% if carrier_event %}Transporteur : <strong>{{ carrier_event.carrier|default:"—" }}</strong>{% if carrier_event.tracking_number %} · N° de suivi : <strong id="trackingNumber">{{ carrier_event.tracking_number }}</strong> <button type="button" class="copy-btn" data-copy-text="trackingNumber" hidden>Copier</button>{% endif %}
+        {% else %}Les informations du transporteur seront disponibles à l'expédition.{% endif %}
+      </p></div>
+  </div>
+  <ol class="timeline">
+    {% for event in events %}
+    <li class="timeline-step {% if event.is_done %}done{% elif event.is_current %}current{% else %}pending{% endif %}"{% if event.is_current %} aria-current="step"{% endif %}>
+      <span class="timeline-dot" aria-hidden="true"></span>
+      <div class="timeline-body">
+        <strong>{{ event.get_stage_display }}</strong>
+        {% if event.note %}<span class="timeline-note">{{ event.note }}</span>{% endif %}
+        {% if event.is_current %}<span class="timeline-state">En cours</span>{% elif not event.is_done %}<span class="timeline-state">À venir</span>{% endif %}
+      </div>
+      <time class="timeline-date">{% if event.occurred_at and event.is_done %}{{ event.occurred_at|date:"d/m/Y H:i" }}{% endif %}</time>
+    </li>
+    {% endfor %}
+  </ol>
+  <p><a href="{% url 'orders:order_detail' reference=order.reference %}" class="btn-line">Voir la commande</a></p>
+</section>
+{% endblock %}

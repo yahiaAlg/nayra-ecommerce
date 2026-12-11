@@ -1,0 +1,25 @@
+{% comment %}
+  Progression du tunnel (design system 5.14). Paramètre : `step` (1 à 4). Les étapes terminées sont des liens de retour ;
+  une étape suivante n'est jamais cliquable (le serveur la refuserait). Sous 860 px, seule la ligne « Étape n sur 4 » reste.
+{% endcomment %}
+<nav class="checkout-progress" aria-label="Progression de la commande">
+  <ol class="stepper">
+    <li class="step{% if step == 1 %} active{% elif step > 1 %} complete{% endif %}"{% if step == 1 %} aria-current="step"{% endif %}>
+      {% if step > 1 %}<a href="{% url 'orders:checkout_information' %}" class="step-link"><span class="step-num"><i class='bx bx-check' aria-hidden="true"></i></span><span class="step-label">Coordonnées</span></a>
+      {% else %}<span class="step-num">1</span><span class="step-label">Coordonnées</span>{% endif %}
+    </li>
+    <li class="step-line" aria-hidden="true"></li>
+    <li class="step{% if step == 2 %} active{% elif step > 2 %} complete{% endif %}"{% if step == 2 %} aria-current="step"{% endif %}>
+      {% if step > 2 %}<a href="{% url 'orders:checkout_delivery' %}" class="step-link"><span class="step-num"><i class='bx bx-check' aria-hidden="true"></i></span><span class="step-label">Livraison</span></a>
+      {% else %}<span class="step-num">2</span><span class="step-label">Livraison</span>{% endif %}
+    </li>
+    <li class="step-line" aria-hidden="true"></li>
+    <li class="step{% if step == 3 %} active{% elif step > 3 %} complete{% endif %}"{% if step == 3 %} aria-current="step"{% endif %}>
+      {% if step > 3 %}<a href="{% url 'orders:checkout_payment' %}" class="step-link"><span class="step-num"><i class='bx bx-check' aria-hidden="true"></i></span><span class="step-label">Paiement</span></a>
+      {% else %}<span class="step-num">3</span><span class="step-label">Paiement</span>{% endif %}
+    </li>
+    <li class="step-line" aria-hidden="true"></li>
+    <li class="step{% if step == 4 %} active{% endif %}"{% if step == 4 %} aria-current="step"{% endif %}><span class="step-num">4</span><span class="step-label">Vérification</span></li>
+  </ol>
+  <p class="step-mobile">Étape {{ step }} sur 4 — {% if step == 1 %}Coordonnées{% elif step == 2 %}Livraison{% elif step == 3 %}Paiement{% else %}Vérification{% endif %}</p>
+</nav>

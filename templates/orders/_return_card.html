@@ -1,0 +1,13 @@
+{% comment %}Carte de retour (liste des retours, onglet « Retours » du compte, détail de commande). Paramètre : `return_request` (articles préchargés).{% endcomment %}
+{% load core_extras %}
+<li class="order-card">
+  <header>
+    <div><a href="{% url 'orders:return_detail' reference=return_request.reference %}" class="order-card-ref">{{ return_request.reference }}</a><span class="order-card-date">Demandé le {{ return_request.created_at|date:"d/m/Y" }}</span></div>
+    <span class="order-status-badge {{ return_request.badge_class }}">{{ return_request.get_status_display }}</span>
+  </header>
+  {% with lines=return_request.items.all %}<p class="order-card-lines">{% for item in lines|slice:":3" %}{{ item.quantity }} × {{ item.product_name_snapshot }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if lines|length > 3 %} et {{ lines|length|add:"-3" }} autre{{ lines|length|add:"-3"|pluralize }}{% endif %} · Commande {{ return_request.order.reference }}</p>{% endwith %}
+  <footer>
+    <span><strong>{{ return_request.estimated_refund|price }}</strong> <span class="order-card-date">{% if return_request.status == 'refunded' %}remboursés{% else %}de remboursement estimé{% endif %}</span></span>
+    <span class="order-card-actions"><a href="{% url 'orders:return_detail' reference=return_request.reference %}" class="btn-line">Détails</a></span>
+  </footer>
+</li>

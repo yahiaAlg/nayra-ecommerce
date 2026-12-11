@@ -1,0 +1,25 @@
+{% extends "emails/base_email.html" %}
+
+{% block eyebrow_text %}{{ event_label }}{% endblock %}
+
+{% block content %}
+{% include "emails/_title.html" with text=product.name %}
+<p style="margin:0 0 20px;font-size:13px;color:#6F6168;">
+  {% if event == "removed" %}Note retirée{% else %}{{ review.rating }} / 5 &#9733;{% endif %}
+  {% if is_verified_purchase %}&middot; Achat vérifié{% endif %}
+</p>
+{% include "emails/_info_row.html" with label="Cliente" value=customer_name %}
+{% if customer_email %}{% include "emails/_info_row.html" with label="E-mail" value=customer_email %}{% endif %}
+{% if event == "updated" %}
+{% include "emails/_section_label.html" with text="Ce qui a changé" %}
+{% include "emails/_changes.html" with changes=changes %}
+{% elif review.title or review.body %}
+{% include "emails/_section_label.html" with text="Avis supprimé" %}
+{% if review.title %}<p style="margin:0 0 6px;font-size:15px;font-weight:700;">{{ review.title }}</p>{% endif %}
+{% if review.body %}<p style="margin:0;font-size:13px;line-height:1.7;color:#43343C;white-space:pre-line;">{{ review.body }}</p>{% endif %}
+{% endif %}
+<p style="margin:16px 0 0;font-size:13px;line-height:1.7;color:#43343C;">
+  La note moyenne de la pièce est maintenant de <strong>{{ new_average|floatformat:1 }}</strong> sur {{ new_count }} avis.
+</p>
+{% if review_admin_url %}{% include "emails/_button.html" with url=review_admin_url label="Ouvrir l'avis dans l'administration" %}{% else %}{% include "emails/_button.html" with url=product_url label="Voir les avis de la pièce" %}{% endif %}
+{% endblock %}

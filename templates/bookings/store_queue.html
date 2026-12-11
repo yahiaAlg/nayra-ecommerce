@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}File du magasin — {{ site_name }}{% endblock %}
+{% block extra_head %}<meta name="robots" content="noindex" />{% endblock %}
+{% block content %}
+{% include "_page_header.html" with title="File du magasin" crumb="File du magasin" lead="Réservations à traiter, des plus récentes aux plus anciennes." %}
+<section class="orders-page container-x">
+  <p class="form-help">{% if all_stores %}Tous les magasins.{% else %}Magasin : <strong>{{ store.name }}</strong>.{% endif %}</p>
+
+  <h2 class="checkout-title">Essayages ({{ fittings|length }})</h2>
+  {% if fittings %}<ul class="order-cards">
+    {% for booking in fittings %}
+    <li class="order-card">
+      <header><div><strong class="order-card-ref">{{ booking.product.name }}</strong><span class="order-card-date">{{ booking.date|date:"d/m/Y" }} · {{ booking.get_time_slot_display }}{% if all_stores %} · {{ booking.store.name }}{% endif %}</span></div><span class="order-status-badge {{ booking.badge_class }}">{{ booking.get_status_display }}</span></header>
+      <p class="order-card-lines">{{ booking.first_name }} {{ booking.last_name }} · {{ booking.phone }} · {{ booking.email }} · taille {{ booking.usual_size }}</p>
+      <footer><span></span><span class="order-card-actions">{% include "bookings/_queue_actions.html" with booking_type="fitting" %}</span></footer>
+    </li>
+    {% endfor %}
+  </ul>{% else %}<p class="form-help">Aucun essayage en attente.</p>{% endif %}
+
+  <h2 class="checkout-title queue-sub">Retouches ({{ alterations|length }})</h2>
+  {% if alterations %}<ul class="order-cards">
+    {% for booking in alterations %}
+    <li class="order-card">
+      <header><div><strong class="order-card-ref">{{ booking.alteration_tier.get_name_display }} · {{ booking.product.name }}</strong><span class="order-card-date">{{ booking.date|date:"d/m/Y" }} · {{ booking.get_time_slot_display }}{% if all_stores %} · {{ booking.store.name }}{% endif %}</span></div><span class="order-status-badge {{ booking.badge_class }}">{{ booking.get_status_display }}</span></header>
+      <p class="order-card-lines">{{ booking.contact_first_name }} {{ booking.contact_last_name }} · {{ booking.contact_phone }} · {{ booking.contact_email }}</p>
+      <footer><span></span><span class="order-card-actions">{% include "bookings/_queue_actions.html" with booking_type="alteration" %}</span></footer>
+    </li>
+    {% endfor %}
+  </ul>{% else %}<p class="form-help">Aucune retouche en attente.</p>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "emails/base_email.html" %}
+{% load core_extras %}
+
+{% block eyebrow_text %}Retour approuvé{% endblock %}
+
+{% block content %}
+{% include "emails/_title.html" with text="Bonjour "|add:return_request.contact_first_name|add:"," %}
+<p style="margin:0 0 20px;font-size:14px;line-height:1.7;color:#43343C;">
+  Votre demande de retour <strong>{{ return_request.reference }}</strong> (commande <strong>{{ order.reference }}</strong>) est approuvée.
+  Voici comment nous renvoyer {% if items|length > 1 %}vos articles{% else %}votre article{% endif %}.
+</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;background-color:#FAF6F3;border-left:4px solid #A3164A;">
+  <tr>
+    <td style="padding:18px 22px;">
+      <div style="font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#A3164A;margin-bottom:8px;">Comment renvoyer l'article</div>
+      <p style="margin:0;font-size:13px;line-height:1.7;color:#43343C;white-space:pre-line;">{% if return_request.decision_note %}{{ return_request.decision_note }}{% else %}Nous vous communiquerons les modalités de renvoi par e-mail ou par téléphone.{% endif %}</p>
+    </td>
+  </tr>
+</table>
+{% include "emails/_return_lines.html" with items=items %}
+{% include "emails/_info_row.html" with label="Remboursement estimé" value=return_request.estimated_refund|money %}
+<p style="margin:12px 0 0;font-size:12px;line-height:1.7;color:#6F6168;">
+  {% if return_request.is_seller_side %}Les frais de renvoi sont à notre charge.{% else %}Les frais de renvoi sont à votre charge.{% endif %}
+  Le remboursement est effectué une fois l'article reçu et vérifié.
+</p>
+{% include "emails/_button.html" with url=return_url label="Suivre mon retour" %}
+{% endblock %}

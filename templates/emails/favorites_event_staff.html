@@ -1,0 +1,35 @@
+{% extends "emails/base_email.html" %}
+{% load core_extras %}
+
+{% block eyebrow_text %}{{ event_label }}{% endblock %}
+
+{% block content %}
+{% include "emails/_title.html" with text=event_label %}
+<p style="margin:0 0 20px;font-size:13px;color:#6F6168;">{% if products|length == 1 %}{{ products.0.name }}{% else %}{{ products|length }} articles{% endif %}</p>
+{% include "emails/_info_row.html" with label="Cliente" value=customer_name %}
+{% if customer_email %}{% include "emails/_info_row.html" with label="E-mail" value=customer_email %}{% endif %}
+{% include "emails/_info_row.html" with label="Action" value=event_label %}
+{% if products|length > 1 or event == "moved" %}
+{% include "emails/_section_label.html" with text=event_label %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+  {% for product in products %}
+  <tr>
+    <td style="padding:6px 0;font-size:13px;color:#22121B;">{{ product.name }}</td>
+    <td style="padding:6px 0;font-size:13px;color:#22121B;text-align:right;">{{ product.price|money }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endif %}
+{% if event == "moved" and cart_items %}
+{% include "emails/_section_label.html" with text="Le panier contient maintenant" %}
+{% include "emails/_cart_lines.html" with lines=cart_items subtotal=cart_subtotal %}
+{% endif %}
+<p style="margin:16px 0 0;font-size:13px;line-height:1.7;color:#43343C;">
+  {% if event == "added" %}Un intérêt enregistré, pas encore un achat : c'est peut-être le bon moment d'accompagner la cliente.
+  {% elif event == "removed" %}La cliente a retiré cette pièce de ses favoris.
+  {% else %}Ce n'est pas encore une commande : c'est peut-être le bon moment d'accompagner la cliente jusqu'au paiement.{% endif %}
+  {% if is_guest %}Il s'agit d'une visiteuse sans compte.{% endif %}
+</p>
+{% if event == "moved" and cart_admin_url %}{% include "emails/_button.html" with url=cart_admin_url label="Voir le panier dans l'administration" %}
+{% elif favorites_admin_url %}{% include "emails/_button.html" with url=favorites_admin_url label="Voir les favoris dans l'administration" %}{% endif %}
+{% endblock %}

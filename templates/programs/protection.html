@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load core_extras %}
+{% block title %}Protection — {{ site_name }}{% endblock %}
+{% block meta_description %}Protégez vos pièces avec une formule Protection {{ site_name }}, à ajouter à l'étape Paiement.{% endblock %}
+{% block content %}
+{% with page_title="Protection "|add:site_name %}
+{% include "_page_header.html" with title=page_title crumb="Protection" lead="Un service de la maison pour prendre soin de vos pièces. À ajouter à l'étape Paiement de votre commande." %}
+{% endwith %}
+<section class="program-page container-x">
+  <ul class="feature-tiles">
+    <li><i class='bx bx-shield-quarter' aria-hidden="true"></i><h2>Une formule au choix</h2><p>Essentielle, Confort ou Prestige, selon ce qui vous convient.</p></li>
+    <li><i class='bx bx-store-alt' aria-hidden="true"></i><h2>Un service du magasin</h2><p>Une prestation de la maison, et non un contrat d'assurance.</p></li>
+    <li><i class='bx bx-price-tag-alt' aria-hidden="true"></i><h2>Un prix annoncé d'avance</h2><p>Le tarif de chaque formule est indiqué sur sa carte.</p></li>
+    <li><i class='bx bx-package' aria-hidden="true"></i><h2>Ajoutée au paiement</h2><p>Sélectionnée à l'étape Paiement, sans formalité supplémentaire.</p></li>
+  </ul>
+
+  <ul class="plan-grid">
+    {% for tier in tiers %}
+    <li class="plan-card{% if tier.is_featured %} featured{% endif %}">
+      {% if tier.is_featured %}<span class="chip accent plan-mark">Populaire</span>{% endif %}
+      <h2 class="plan-term">{{ tier.get_name_display }}</h2>
+      <p class="plan-rate">{{ tier.price|money }}</p>
+      {% if tier.summary %}<p class="plan-desc">{{ tier.summary }}</p>{% endif %}
+      <ul class="check-list">
+        {% for feature in tier.features %}<li><i class='bx bx-check-circle' aria-hidden="true"></i>{{ feature }}</li>{% endfor %}
+        {% if tier.excess_amount is not None %}
+        <li><i class='bx bx-info-circle' aria-hidden="true"></i>{% if tier.excess_amount == 0 %}Sans franchise{% else %}Franchise&nbsp;: {{ tier.excess_amount|money }}{% endif %}</li>
+        {% endif %}
+      </ul>
+      <a href="{% url 'catalog:shop' %}" class="{% if tier.is_featured %}btn-primary-n{% else %}btn-outline{% endif %} btn-block">Choisir une pièce</a>
+    </li>
+    {% empty %}
+    <li class="plan-empty">
+      <div class="empty-state">
+        <div class="empty-arch" aria-hidden="true"><i class='bx bx-shield-quarter'></i></div>
+        <h3>Aucune formule n'est proposée pour le moment</h3>
+        <p>Revenez bientôt, ou découvrez nos nouveautés.</p>
+        <a href="{% url 'catalog:shop' %}" class="btn-primary-n">Découvrir les nouveautés</a>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+
+  <section class="program-banner">
+    <h2>Ajoutée à l'étape Paiement</h2>
+    <p>Choisissez votre formule juste avant de valider la commande. Elle apparaît sur votre confirmation, sans changer le total affiché.</p>
+    <a href="{% url 'catalog:shop' %}" class="btn-ghost"><i class='bx bx-store' aria-hidden="true"></i>Découvrir les nouveautés</a>
+  </section>
+</section>
+{% endblock %}

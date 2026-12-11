@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% load core_extras %}
+{% block title %}Paiement — Commande — {{ site_name }}{% endblock %}
+{% block meta_description %}Étape 3 sur 4 de votre commande : choisissez votre mode de paiement.{% endblock %}
+{% block content %}
+{% include "_page_header.html" with title="Commande" crumb="Paiement" crumb_parent="Panier" crumb_parent_url="/panier/" %}
+<section class="checkout-page container-x">
+  {% include "orders/_checkout_stepper.html" %}
+  <div class="checkout-layout">
+    <div class="checkout-main">
+      <form method="post" action="{% url 'orders:checkout_payment' %}" class="checkout-form" id="paymentForm" data-payment-form novalidate>
+        {% csrf_token %}
+        {% for error in form.non_field_errors %}<p class="form-error" role="alert">{{ error }}</p>{% endfor %}
+        <fieldset class="option-cards">
+          <legend class="checkout-title">Mode de paiement</legend>
+          <p class="form-help">Aucune donnée de carte n'est saisie sur ce site.</p>
+          {% for option in form.payment_options %}
+          {% if not option.hidden %}
+          <label class="option-card{% if not option.enabled %} is-disabled{% endif %}" for="pm-{{ option.value }}">
+            <input type="radio" name="payment_method" id="pm-{{ option.value }}" value="{{ option.value }}"{% if form.payment_method.value == option.value %} checked{% endif %}{% if not option.enabled %} disabled{% endif %}{% if option.value == "cib" %} data-card-method{% endif %}>
+            <span class="option-card-icon" aria-hidden="true"><i class='bx {% if option.value == "cib" %}bx-credit-card{% elif option.value == "baridimob" %}bx-transfer{% else %}bx-wallet{% endif %}'></i></span>
+            <span class="option-card-body">
+              <span class="option-card-title">{{ option.label }}</span>
+              <span class="option-card-help">{% if not option.enabled %}{{ option.note }}{% elif option.value == "cib" %}Paiement sécurisé sur la page de notre prestataire.{% elif option.value == "baridimob" %}Virement vers notre compte, puis envoi de votre reçu.{% else %}Nous vous contactons par e-mail pour confirmer la livraison et le paiement.{% endif %}</span>
+            </span>
+          </label>
+          {% endif %}
+          {% endfor %}
+          {% for error in form.payment_method.errors %}<p class="form-error" role="alert">{{ error }}</p>{% endfor %}
+        </fieldset>
+
+        {% if form.card_payments_enabled and form.fields.installment_plan.queryset %}
+        <div class="form-group" data-installment>
+          <label class="form-label" for="{{ form.installment_plan.id_for_label }}">Paiement échelonné <span class="form-optional">(facultatif, carte uniquement)</span></label>
+          {{ form.installment_plan }}
+          {% for error in form.installment_plan.errors %}<p class="form-error" role="alert">{{ error }}</p>{% endfor %}
+          <ul class="plan-info">
+            {% for plan in form.fields.installment_plan.queryset %}
+            <li><strong>{{ plan.term_months }} mois</strong>{% if plan.is_featured %} · <span class="plan-flag">Le plus populaire</span>{% endif %}{% if plan.zero_down_option %} · sans apport{% endif %}{% if plan.description %} — {{ plan.description }}{% endif %}</li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% else %}{{ form.installment_plan }}{% endif %}
+
+        {% if form.fields.protection_tier.queryset %}
+        <div class="form-group">
+          <label class="form-label" for="{{ form.protection_tier.id_for_label }}">Protection NAYRA <span class="form-optional">(facultative)</span></label>
+          {{ form.protection_tier }}
+          {% for error in form.protection_tier.errors %}<p class="form-error" role="alert">{{ error }}</p>{% endfor %}
+          <ul class="plan-info">
+            {% for tier in form.fields.protection_tier.queryset %}
+            <li><strong>{{ tier }}</strong> — {{ tier.price|price }}{% if tier.is_featured %} · <span class="plan-flag">Populaire</span>{% endif %}{% if tier.features %} : {{ tier.features|join:", " }}{% endif %}</li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+
+        <label class="check-field"><input type="checkbox" name="save_payment_method" value="on"{% if form.save_payment_method.value %} checked{% endif %}><span>Mémoriser ce mode de paiement</span></label>
+
+        <div class="checkout-actions">
+          <a href="{% url 'orders:checkout_delivery' %}" class="btn-line">Retour</a>
+          <button type="submit" class="btn-primary-n btn-lg">Vérifier ma commande</button>
+        </div>
+      </form>
+    </div>
+    {% include "orders/_checkout_summary.html" %}
+  </div>
+</section>
+{% endblock %}

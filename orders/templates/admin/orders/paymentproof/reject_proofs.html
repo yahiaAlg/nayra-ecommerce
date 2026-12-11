@@ -1,0 +1,23 @@
+{% extends "admin/base_site.html" %}
+{% block breadcrumbs %}
+<ol class="breadcrumbs">
+<li><a href="{% url 'admin:index' %}">Accueil</a></li>
+<li><a href="{% url 'admin:orders_paymentproof_changelist' %}">Justificatifs de paiement</a></li>
+<li aria-current="page">Refuser</li>
+</ol>
+{% endblock %}
+{% block content %}
+<p>Vous allez refuser {{ queryset|length }} justificatif{{ queryset|length|pluralize }}. La note ci-dessous est envoyée telle quelle à chaque cliente, et le téléversement est ré-ouvert.</p>
+<ul>
+  {% for proof in queryset %}<li>{{ proof }}</li>{% endfor %}
+</ul>
+<form method="post">
+  {% csrf_token %}
+  {% for proof in queryset %}<input type="hidden" name="_selected_action" value="{{ proof.pk }}">{% endfor %}
+  <input type="hidden" name="action" value="reject_selected_proofs">
+  <input type="hidden" name="apply" value="1">
+  {{ form.as_p }}
+  <input type="submit" class="default" value="Refuser et prévenir les clientes">
+  <a href="{% url 'admin:orders_paymentproof_changelist' %}" class="button cancel-link">Annuler</a>
+</form>
+{% endblock %}

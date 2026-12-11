@@ -1,0 +1,29 @@
+{% extends "emails/base_email.html" %}
+{% load core_extras %}
+
+{% block eyebrow_text %}Justificatif à vérifier{% endblock %}
+
+{% block content %}
+{% include "emails/_title.html" with text="Justificatif de paiement à vérifier" %}
+<p style="margin:0 0 20px;font-size:14px;line-height:1.7;color:#43343C;">
+  {{ order.contact_first_name }} {{ order.contact_last_name }} a téléversé la preuve d'un virement pour la commande <strong>{{ order.reference }}</strong>.
+  Le fichier est joint à cet e-mail. Comparez-le au compte de vente, puis confirmez ou refusez-le dans l'administration.
+</p>
+
+{% include "emails/_info_row.html" with label="Commande" value=order.reference %}
+{% include "emails/_info_row.html" with label="Total de la commande" value=order.total|money %}
+{% if proof.amount_declared %}{% include "emails/_info_row.html" with label="Montant déclaré" value=proof.amount_declared|money %}{% endif %}
+{% if proof.transaction_reference %}{% include "emails/_info_row.html" with label="Référence du virement" value=proof.transaction_reference %}{% endif %}
+{% include "emails/_info_row.html" with label="Cliente" value=order.contact_email %}
+{% include "emails/_info_row.html" with label="Téléphone" value=order.contact_phone %}
+{% include "emails/_info_row.html" with label="Fichier" value=proof.original_filename %}
+{% if proof.sender_note %}
+{% include "emails/_section_label.html" with text="Note de la cliente" %}
+<p style="margin:0;font-size:13px;line-height:1.7;color:#43343C;white-space:pre-line;">{{ proof.sender_note }}</p>
+{% endif %}
+
+{% include "emails/_button.html" with url=admin_url label="Vérifier dans l'administration" %}
+<p style="margin:0;font-size:12px;line-height:1.7;color:#6F6168;">
+  Confirmer ou refuser prévient la cliente automatiquement. Un refus lui envoie votre note telle quelle : écrivez ce qu'elle doit corriger.
+</p>
+{% endblock %}

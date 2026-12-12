@@ -61,6 +61,10 @@ ALLOWED_HOSTS = env_list(
     "DJANGO_ALLOWED_HOSTS",
     "localhost,127.0.0.1",
 )
+# Render (render.com) pose RENDER_EXTERNAL_HOSTNAME (« nayra.onrender.com ») : c'est l'hôte que ses sondes de santé envoient, il est donc
+# toujours accepté, en plus de la liste ci-dessus (voir DEPLOY_RENDER.md). Absente ailleurs : aucun effet.
+if os.environ.get("RENDER_EXTERNAL_HOSTNAME"):
+    ALLOWED_HOSTS.append(os.environ["RENDER_EXTERNAL_HOSTNAME"])
 
 # ---------------------------------------------------------------------------
 # Applications
@@ -231,7 +235,9 @@ STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 MEDIA_URL = "media/"
-MEDIA_ROOT = BASE_DIR / "media"
+# DJANGO_MEDIA_ROOT : dossier des fichiers envoyés (photos de produits, justificatifs de paiement, photos de retour). Sur un hébergeur à
+# système de fichiers éphémère (Render), c'est un chemin du disque PERSISTANT, par exemple /var/data/media. Défaut : media/ à la racine.
+MEDIA_ROOT = Path(os.environ.get("DJANGO_MEDIA_ROOT") or BASE_DIR / "media")
 
 # WhiteNoise -----------------------------------------------------------------
 # STORAGES["staticfiles"] uses WhiteNoise's compressed + manifest backend:
@@ -273,7 +279,8 @@ WHITENOISE_MAX_AGE = 0 if DEBUG else 3600
 # Site URL (for absolute links in outgoing emails)
 # ---------------------------------------------------------------------------
 
-SITE_URL = os.environ.get("SITE_URL", "https://nayra.dz").rstrip("/")
+# SITE_URL vide : l'adresse que Render donne au service (RENDER_EXTERNAL_URL) sert au premier déploiement, puis le domaine définitif.
+SITE_URL = (os.environ.get("SITE_URL") or os.environ.get("RENDER_EXTERNAL_URL") or "https://nayra.dz").rstrip("/")
 
 # ---------------------------------------------------------------------------
 # HTTPS (actif dès que DJANGO_DEBUG=False ; chaque réglage reste surchargeable)

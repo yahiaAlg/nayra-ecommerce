@@ -1,7 +1,8 @@
 Django
 django-import-export
 Pillow
-whitenoise
+whitenoise[brotli]
 python-dotenv
 PyMySQL
 requests
+gunicorn

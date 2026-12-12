@@ -1,0 +1,58 @@
+# Blueprint Render pour NAYRA. Procédure complète : DEPLOY_RENDER.md.
+# Un service web PAYANT (le disque persistant et le SMTP sortant l'exigent) + un disque pour la base SQLite et les fichiers envoyés.
+services:
+  - type: web
+    name: nayra
+    runtime: python
+    plan: starter
+    region: frankfurt            # la plus proche de l'Algérie parmi celles de Render
+    buildCommand: bash render_build.sh
+    startCommand: bash render_start.sh
+    healthCheckPath: /
+    disk:
+      name: nayra-data
+      mountPath: /var/data
+      sizeGB: 5
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_BEHIND_PROXY
+        value: "True"
+      - key: DJANGO_DB_PATH
+        value: /var/data/db.sqlite3
+      - key: DJANGO_MEDIA_ROOT
+        value: /var/data/media
+      - key: DJANGO_ALLOWED_HOSTS
+        value: nayra.dz,www.nayra.dz
+      # SITE_URL volontairement absent : Render fournit RENDER_EXTERNAL_URL, utilisé tant que le domaine définitif n'est pas branché.
+      # Boîtes PROVISOIRES (hébergeur pihilics-product.com), en attendant celles de nayra.dz. Le mot de passe n'est JAMAIS écrit ici :
+      # il se saisit dans le tableau de bord Render (EMAIL_HOST_PASSWORD, ci-dessous). Les deux boîtes ont le même mot de passe ;
+      # la boîte Commercial sert de compte d'envoi (EMAIL_HOST_USER) et la boîte administration reçoit les copies internes.
+      - key: EMAIL_HOST
+        value: mail.pihilics-product.com
+      - key: EMAIL_PORT
+        value: "465"
+      - key: EMAIL_USE_SSL
+        value: "True"
+      - key: EMAIL_HOST_USER
+        value: nayra_commercial@pihilics-product.com
+      - key: EMAIL_HOST_PASSWORD
+        sync: false
+      - key: ADMIN_NOTIFICATION_EMAIL
+        value: nayra_admin@pihilics-product.com
+      - key: COMMERCIAL_NOTIFICATION_EMAILS
+        value: nayra_commercial@pihilics-product.com
+      # Graine : « full » = site de DÉMONSTRATION (catalogue, magasins, comptes et commandes fictifs) ; « minimal » = site réel.
+      # Pour le site réel, mettre minimal (puis, si le site a déjà reçu la démonstration, repartir d'un disque neuf : voir DEPLOY_RENDER.md § 3 bis).
+      - key: NAYRA_SEED
+        value: full
+      - key: SEED_DEMO_PASSWORD     # mot de passe PRIVÉ des comptes de démonstration (refusé s'il vaut celui du dépôt)
+        sync: false
+      - key: SEED_ADMIN_EMAIL
+        sync: false
+      - key: SEED_ADMIN_PASSWORD
+        sync: false

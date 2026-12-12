@@ -492,4 +492,34 @@ read_vars -= {"DJANGO_DB_NAME", "DJANGO_DB_USER", "DJANGO_DB_PASSWORD", "DJANGO_
 check(".env.example : chaque variable lue par settings.py y figure", all(v in env_example for v in read_vars) and "CHARGILY_SECRET" in env_example)
 check(".env.example : aucun secret réel (valeurs vides ou d'exemple)", not re.search(r"(?:test|live)_sk_[A-Za-z0-9]{8,}", env_example))
 
+# -- Render (render.com) : Blueprint, scripts, réglages (DEPLOY_RENDER.md)
+rb, rs, ry = (open(f, encoding="utf-8").read() for f in ("render_build.sh", "render_start.sh", "render.yaml"))
+check("Render : le build ne touche ni la base ni les fichiers envoyés (le disque n'existe pas à ce stade), mais prépare les statiques et contrôle le déploiement",
+      "collectstatic --noinput" in rb and "check --deploy --fail-level ERROR" in rb and not any(w in rb for w in ("migrate", "seed_minimal", "build_image_variants"))
+      and re.search(r"DJANGO_DB_PATH=\"\$\(mktemp -d\)/check\.sqlite3\" python manage\.py check --deploy", rb))
+check("Render : le démarrage crée les dossiers du disque, migre, sème le minimum, prépare les variantes puis lance gunicorn (un processus, port de Render)",
+      all(w in rs for w in ("mkdir -p", "migrate --noinput", "seed_minimal", "build_image_variants", "check --deploy --fail-level CRITICAL", "exec gunicorn config.wsgi:application", "${PORT:-10000}", '"${NAYRA_WORKERS:-1}"'))
+      and rs.index("migrate --noinput") < rs.index("seed_minimal") < rs.index("build_image_variants") < rs.index("exec gunicorn"))
+check("build.sh (vrai serveur) : graine minimale, jamais seed_full", "python manage.py seed_minimal" in script and "seed_full" not in script)
+check("Render : NAYRA_SEED choisit la graine (minimal par défaut) ; full passe par --force, exige un SEED_DEMO_PASSWORD privé et refuse celui du dépôt",
+      all(t in rs for t in ('case "${NAYRA_SEED:-minimal}"', "python manage.py seed_minimal", "python manage.py seed_full --force", "SEED_DEMO_PASSWORD:?", '"Demo-Nayra-2026"')) and "exit 1" in rs)
+check("Render : render.yaml semé en « full » avec un SEED_DEMO_PASSWORD jamais écrit dans le fichier",
+      "key: NAYRA_SEED\n        value: full" in ry and re.search(r"key: SEED_DEMO_PASSWORD[^\n]*\n        sync: false", ry) is not None and "Demo-Nayra" not in ry)
+check("WhiteNoise : l'extra brotli est demandé (fichiers statiques servis en .br puis .gz, hachés en immutable un an)", re.search(r"(?mi)^whitenoise\[brotli\]\s*$", open("requirements.txt", encoding="utf-8").read()) is not None)
+check("Render : gunicorn est dans requirements.txt", re.search(r"(?mi)^gunicorn\s*$", open("requirements.txt", encoding="utf-8").read()) is not None)
+check("Render : render.yaml — plan payant, disque monté sur /var/data, base et médias sur ce disque, DEBUG faux, proxy déclaré, clé générée, mots de passe jamais écrits",
+      "plan: starter" in ry and "mountPath: /var/data" in ry and "value: /var/data/db.sqlite3" in ry and "value: /var/data/media" in ry and 'key: DJANGO_DEBUG\n        value: "False"' in ry
+      and 'key: DJANGO_BEHIND_PROXY\n        value: "True"' in ry and "generateValue: true" in ry and "plan: free" not in ry
+      and all(re.search(rf"key: {k}\n        sync: false", ry) for k in ("EMAIL_HOST_PASSWORD", "SEED_ADMIN_PASSWORD")) and "bash render_build.sh" in ry and "bash render_start.sh" in ry)
+check("Render : les scripts sont exécutables et en fin de ligne Unix", all(os.access(f, os.X_OK) and b"\r" not in open(f, "rb").read() for f in ("render_build.sh", "render_start.sh", "build.sh")))
+media_dir = tempfile.mkdtemp(prefix="nayra_media_")
+r = manage("shell", "-c", "from django.conf import settings as s; print('RES', s.MEDIA_ROOT, s.SITE_URL, ','.join(s.ALLOWED_HOSTS), ','.join(s.CSRF_TRUSTED_ORIGINS))",
+           DJANGO_MEDIA_ROOT=media_dir, SITE_URL="", RENDER_EXTERNAL_URL="https://nayra-abcd.onrender.com", RENDER_EXTERNAL_HOSTNAME="nayra-abcd.onrender.com")
+res = next((l for l in r.stdout.splitlines() if l.startswith("RES ")), r.stderr[-300:]).split()
+check("Render : DJANGO_MEDIA_ROOT déplace le dossier des fichiers envoyés ; SITE_URL vide prend l'adresse de Render, son hôte est accepté, et le formulaire POST l'est aussi (CSRF)",
+      res[:4] == ["RES", media_dir, "https://nayra-abcd.onrender.com", "nayra.dz,nayra-abcd.onrender.com"] and res[4] == "https://nayra-abcd.onrender.com")
+r = manage("shell", "-c", "from django.conf import settings as s; print('RES', s.MEDIA_ROOT.name, s.SITE_URL, ','.join(s.ALLOWED_HOSTS))")
+res = next((l for l in r.stdout.splitlines() if l.startswith("RES ")), r.stderr[-300:]).split()
+check("Render : hors Render rien ne change (media/ à la racine, SITE_URL explicite, aucun hôte ajouté)", res == ["RES", "media", "https://nayra.dz", "nayra.dz"])
+
 print(f"\n{len(PASSED)} vérifications réussies.")

@@ -26,6 +26,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from . import _seed_data as data
+from ._photos import MODES, PhotoSource
 from ._seed_utils import days_ago, in_days, minimal_pdf, placeholder_image, quiet_mail
 
 DEFAULT_DEMO_PASSWORD = "Demo-Nayra-2026"
@@ -37,6 +38,7 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--force", action="store_true", help="Autoriser hors DEBUG (les comptes de démonstration ont un mot de passe connu).")
+        parser.add_argument("--photos", choices=MODES, default=None, help="Vraies photos (défaut : variable NAYRA_PHOTOS, sinon none) : none, auto, pexels ou picsum.")
         parser.add_argument("--demo-password", default=os.environ.get("SEED_DEMO_PASSWORD", DEFAULT_DEMO_PASSWORD), help="Mot de passe des comptes de démonstration.")
 
     def handle(self, *args, **options):
@@ -44,6 +46,10 @@ class Command(BaseCommand):
             raise CommandError("seed_full crée des comptes dont le mot de passe est connu : refusé hors DEBUG (ajoutez --force si vous savez ce que vous faites).")
         self.password = options["demo_password"]
         self.counts = {}
+        try:
+            self.photos = PhotoSource(mode=options["photos"])
+        except ValueError as error:
+            raise CommandError(str(error))
         with quiet_mail(), transaction.atomic():
             call_command("seed_minimal", stdout=self.stdout, stderr=self.stderr)
             self.seed_company_demo()
@@ -61,6 +67,11 @@ class Command(BaseCommand):
             self.seed_reviews(users, products)
             self.seed_messages(users)
         self.stdout.write(self.style.SUCCESS("Jeu de démonstration prêt."))
+        if self.photos.mode != "none":
+            self.stdout.write(f"Photos ({self.photos.mode}) : {self.photo_count} téléchargées, {self.photo_fallbacks} remplacées par l'illustration locale"
+                              + (" (service abandonné après des échecs de suite)." if self.photos.disabled else "."))
+            for seed, photographer, link in self.photos.credits:
+                self.stdout.write(f"  crédit {seed} : {photographer} — {link}")
         self.stdout.write(f"Connexion par e-mail, mot de passe « {self.password} » : admin.demo@example.com (administrateur), commercial.demo@example.com, "
                           "boutique.alger@example.com (magasin d'Alger), amel.demo@example.com / sara.demo@example.com / lina.demo@example.com (clientes).")
 
@@ -70,7 +81,20 @@ class Command(BaseCommand):
             self.counts[label] = self.counts.get(label, 0) + created
             self.stdout.write(f"  {label} : +{created}")
 
-    def image(self, seed, size=(720, 960)):
+    photos = None  # PhotoSource, créée à la demande (NAYRA_PHOTOS ; --photos la remplace)
+    photo_count = 0
+    photo_fallbacks = 0
+
+    def image(self, seed, size=(720, 960), topic=None):
+        """Photo réelle si NAYRA_PHOTOS le demande et que le service répond, sinon l'illustration locale (même nom de fichier)."""
+        if self.photos is None:
+            self.photos = PhotoSource()
+        if self.photos.enabled:
+            photo = self.photos.fetch(seed, size, topic)
+            if photo is not None:
+                self.photo_count += 1
+                return photo
+            self.photo_fallbacks += 1
         return placeholder_image(seed, size=size)
 
     # -- étapes --------------------------------------------------------------------------------------------------------
@@ -162,7 +186,7 @@ class Command(BaseCommand):
                         Option.objects.create(option_group=group, label=label, price_delta=delta, is_default=default, sort_order=position)
             if not product.images.exists():
                 for position in range(2):
-                    ProductImage.objects.create(product=product, image=self.image(f"{spec['slug']}-{position}"), alt_text=spec["name"], sort_order=position)
+                    ProductImage.objects.create(product=product, image=self.image(f"{spec['slug']}-{position}", topic=spec["category"]), alt_text=spec["name"], sort_order=position)
             if was_created and spec.get("active", True):
                 Product.objects.filter(pk=product.pk).update(is_active=True)  # après ses images : BR-CAT-06
         self.note("produits", created)
@@ -190,7 +214,7 @@ class Command(BaseCommand):
         for order, text in enumerate(data.MARQUEE):
             created += HomeMarqueeItem.objects.get_or_create(home=home, text=text, defaults={"sort_order": order})[1]
         for order, (title, body) in enumerate(data.SHOWCASE):
-            created += HomeShowcasePanel.objects.get_or_create(home=home, title=title, defaults={"body": body, "sort_order": order, "image": self.image(f"vitrine-{order}")})[1]
+            created += HomeShowcasePanel.objects.get_or_create(home=home, title=title, defaults={"body": body, "sort_order": order, "image": self.image(f"vitrine-{order}", topic="vitrine")})[1]
         for order, (icon, title, body) in enumerate(data.VALUES):
             created += ValueProp.objects.get_or_create(about=about, title=title, defaults={"icon": icon, "body": body, "sort_order": order})[1]
         for order, (year, title, body) in enumerate(data.TIMELINE):
@@ -199,7 +223,7 @@ class Command(BaseCommand):
             created += TeamMember.objects.get_or_create(about=about, name=name, defaults={"role": role, "sort_order": order})[1]
         for field in ("hero_image", "craft_image", "cine_image", "final_cta_image"):
             if not getattr(home, field):
-                getattr(home, field).save(f"accueil-{field}.jpg", self.image(f"accueil-{field}", size=(1280, 720)), save=True)
+                getattr(home, field).save(f"accueil-{field}.jpg", self.image(f"accueil-{field}", size=(1280, 720), topic="accueil"), save=True)
                 created += 1
         self.note("lignes de pages (accueil, à propos)", created)
 
@@ -216,7 +240,7 @@ class Command(BaseCommand):
                 title=title, defaults={"excerpt": excerpt, "body": body, "is_published": published, "published_at": days_ago(age) if published else None},
             )
             if was_created:
-                story.cover_image.save(f"journal-{story.slug}.jpg", self.image(f"journal-{story.slug}", size=(1200, 800)), save=True)
+                story.cover_image.save(f"journal-{story.slug}.jpg", self.image(f"journal-{story.slug}", size=(1200, 800), topic="journal"), save=True)
             created += was_created
         self.note("articles du journal", created)
 

@@ -505,6 +505,99 @@ check("Render : NAYRA_SEED choisit la graine (minimal par défaut) ; full passe 
       all(t in rs for t in ('case "${NAYRA_SEED:-minimal}"', "python manage.py seed_minimal", "python manage.py seed_full --force", "SEED_DEMO_PASSWORD:?", '"Demo-Nayra-2026"')) and "exit 1" in rs)
 check("Render : render.yaml semé en « full » avec un SEED_DEMO_PASSWORD jamais écrit dans le fichier",
       "key: NAYRA_SEED\n        value: full" in ry and re.search(r"key: SEED_DEMO_PASSWORD[^\n]*\n        sync: false", ry) is not None and "Demo-Nayra" not in ry)
+
+# -- Photos de démonstration (NAYRA_PHOTOS) : réseau SIMULÉ, aucune vraie connexion
+import io as _io
+from unittest import mock
+import requests as _requests
+from PIL import Image as _Image
+from core.management.commands import _photos
+from core.management.commands.seed_full import Command as SeedFull
+
+
+def _jpeg(w, h, color):
+    buf = _io.BytesIO(); _Image.new("RGB", (w, h), color).save(buf, "JPEG"); return buf.getvalue()
+
+
+class _Resp:
+    def __init__(self, content=b"", payload=None, status=200):
+        self.content, self._payload, self.status_code = content, payload, status
+    def raise_for_status(self):
+        if self.status_code >= 400: raise _requests.HTTPError(str(self.status_code))
+    def json(self): return self._payload
+
+
+CALLS = []
+PEX = {"photos": [{"id": i, "photographer": f"Auteur {i}", "url": f"https://www.pexels.com/photo/{i}/",
+                   "src": {"portrait": f"https://images.pexels.com/{i}-p.jpg", "large2x": f"https://images.pexels.com/{i}-l.jpg"}} for i in range(1, 6)]}
+
+
+def fake_get(url, **kwargs):
+    CALLS.append((url, kwargs))
+    if url.startswith(_photos.PEXELS_SEARCH): return _Resp(payload=PEX)
+    if "broken" in url: return _Resp(b"<html>pas une image</html>")
+    if "fail" in url: raise _requests.ConnectionError("réseau coupé")
+    return _Resp(_jpeg(800, 1200, (120, 40, 80)) if url.endswith(("-p.jpg",)) or "picsum" in url else _jpeg(1880, 1000, (30, 90, 140)))
+
+
+with mock.patch.object(_photos.requests, "get", side_effect=fake_get):
+    check("photos : par défaut (none) aucune connexion et rien à télécharger", not _photos.PhotoSource(mode="none").enabled and _photos.PhotoSource(mode="none").fetch("x", (720, 960)) is None and CALLS == [])
+    check("photos : auto = pexels avec une clé, picsum sans clé ; pexels sans clé retombe sur picsum", _photos.PhotoSource("auto", "k").mode == "pexels"
+          and _photos.PhotoSource("auto", "").mode == "picsum" and _photos.PhotoSource("pexels", "").mode == "picsum" and _photos.PhotoSource("picsum", "").mode == "picsum")
+    try:
+        _photos.PhotoSource("flickr", ""); bad_mode = False
+    except ValueError as error:
+        bad_mode = "NAYRA_PHOTOS" in str(error)
+    check("photos : une valeur inconnue est refusée avec un message français", bad_mode)
+    src = _photos.PhotoSource("pexels", "CLE-TEST")
+    f1 = src.fetch("robe-yasmine-0", (720, 960), "Robes")
+    search = [c for c in CALLS if c[0].startswith(_photos.PEXELS_SEARCH)][0][1]
+    img = _Image.open(_io.BytesIO(f1.read()))
+    check("photos : pexels — clé envoyée, requête de la catégorie, orientation portrait, JPEG exactement 720×960 nommé d'après la graine",
+          search["headers"] == {"Authorization": "CLE-TEST"} and search["params"]["query"] == "woman dress fashion" and search["params"]["orientation"] == "portrait"
+          and img.size == (720, 960) and img.format == "JPEG" and f1.name == "robe-yasmine-0.jpg")
+    names = {src.fetch(f"robe-{i}", (720, 960), "Robes") and src.credits[-1][2] for i in range(1, 5)}
+    check("photos : pexels — des produits d'une même catégorie reçoivent des photos différentes ; la recherche n'est faite qu'une fois ; crédits conservés",
+          len({c[2] for c in src.credits}) == len(src.credits) == 5 and len([c for c in CALLS if c[0].startswith(_photos.PEXELS_SEARCH)]) == 1 and src.credits[0][1].startswith("Auteur"))
+    again = _photos.PhotoSource("pexels", "CLE-TEST")
+    again.fetch("robe-yasmine-0", (720, 960), "Robes")
+    check("photos : pexels — le choix est déterministe (même graine, même photo)", again.credits[0][2] == src.credits[0][2])
+    wide = _photos.PhotoSource("pexels", "K"); w = wide.fetch("accueil-hero_image", (1280, 720), "accueil")
+    check("photos : image paysage → orientation paysage et JPEG 1280×720", _Image.open(_io.BytesIO(w.read())).size == (1280, 720)
+          and [c for c in CALLS if c[0].startswith(_photos.PEXELS_SEARCH)][-1][1]["params"]["orientation"] == "landscape")
+    pic = _photos.PhotoSource("picsum", ""); pf = pic.fetch("vitrine 0", (900, 600), "vitrine")
+    check("photos : picsum — graine encodée dans l'adresse, taille demandée, aucune clé, JPEG exact",
+          any(c[0] == "https://picsum.photos/seed/vitrine%200/900/600" for c in CALLS) and _Image.open(_io.BytesIO(pf.read())).size == (900, 600) and not pic.credits)
+    # pannes
+    bad = _photos.PhotoSource("picsum", "")
+    results = [bad.fetch("fail-1", (10, 10)), bad.fetch("fail-2", (10, 10))]
+    ok_between = bad.fetch("ok", (10, 10))
+    check("photos : une panne isolée -> None pour cette image, le compteur repart à zéro dès qu'une image réussit", results == [None, None] and ok_between is not None and bad.failures == 0 and bad.enabled)
+    n_before = len(CALLS)
+    for i in range(3): bad.fetch(f"fail-{i}", (10, 10))
+    after = bad.fetch("ok", (10, 10))
+    check("photos : trois échecs de suite -> service abandonné (plus aucun appel, pas d'attente image par image)", bad.disabled and not bad.enabled and after is None and len(CALLS) == n_before + 3)
+    junk = _photos.PhotoSource("picsum", "").fetch("broken-1", (10, 10))
+    check("photos : un fichier qui n'est pas une image est refusé (None)", junk is None)
+    keybad = _photos.PhotoSource("pexels", "K")
+    with mock.patch.object(_photos.requests, "get", return_value=_Resp(status=401)):
+        check("photos : clé refusée par pexels (401) -> None, sans exception", keybad.fetch("x", (720, 960), "Robes") is None and keybad.failures == 1)
+
+    # branchement dans seed_full
+    cmd = SeedFull(); cmd.photos = _photos.PhotoSource("picsum", "")
+    got = cmd.image("robe-yasmine-1", topic="Robes")
+    check("seed_full.image : photo réelle quand le service répond (compteur), illustration locale sinon (même nom de fichier)",
+          cmd.photo_count == 1 and _Image.open(_io.BytesIO(got.read())).size == (720, 960) and got.name == "robe-yasmine-1.jpg")
+    cmd2 = SeedFull(); cmd2.photos = _photos.PhotoSource("picsum", "")
+    local = cmd2.image("fail-seed")
+    check("seed_full.image : service en panne -> illustration locale, comptée comme repli", cmd2.photo_fallbacks == 1 and cmd2.photo_count == 0 and local.name == "fail-seed.jpg")
+    cmd3 = SeedFull(); cmd3.photos = _photos.PhotoSource("none", "")
+    n_calls = len(CALLS)
+    check("seed_full.image : NAYRA_PHOTOS=none -> illustration locale, aucune connexion", cmd3.image("x").name == "x.jpg" and len(CALLS) == n_calls)
+env_example_text = open(".env.example", encoding="utf-8").read()
+check("photos : NAYRA_PHOTOS et PEXELS_API_KEY documentées dans .env.example, render.yaml en « auto » avec une clé jamais écrite",
+      "NAYRA_PHOTOS=none" in env_example_text and "PEXELS_API_KEY=" in env_example_text and "key: NAYRA_PHOTOS\n        value: auto" in open("render.yaml", encoding="utf-8").read()
+      and re.search(r"key: PEXELS_API_KEY\n        sync: false", open("render.yaml", encoding="utf-8").read()) is not None)
 check("WhiteNoise : l'extra brotli est demandé (fichiers statiques servis en .br puis .gz, hachés en immutable un an)", re.search(r"(?mi)^whitenoise\[brotli\]\s*$", open("requirements.txt", encoding="utf-8").read()) is not None)
 check("Render : gunicorn est dans requirements.txt", re.search(r"(?mi)^gunicorn\s*$", open("requirements.txt", encoding="utf-8").read()) is not None)
 check("Render : render.yaml — plan payant, disque monté sur /var/data, base et médias sur ce disque, DEBUG faux, proxy déclaré, clé générée, mots de passe jamais écrits",

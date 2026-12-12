@@ -50,6 +50,12 @@ services:
       # Pour le site réel, mettre minimal (puis, si le site a déjà reçu la démonstration, repartir d'un disque neuf : voir DEPLOY_RENDER.md § 3 bis).
       - key: NAYRA_SEED
         value: full
+      # Photos de la démonstration : auto = Pexels si PEXELS_API_KEY est renseignée (photos de mode, clé gratuite), sinon picsum (sans clé,
+      # photos quelconques). Téléchargées une fois au premier semis, enregistrées sur le disque. none = illustrations locales.
+      - key: NAYRA_PHOTOS
+        value: auto
+      - key: PEXELS_API_KEY
+        sync: false
       - key: SEED_DEMO_PASSWORD     # mot de passe PRIVÉ des comptes de démonstration (refusé s'il vaut celui du dépôt)
         sync: false
       - key: SEED_ADMIN_EMAIL
